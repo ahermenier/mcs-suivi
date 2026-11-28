@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129000735">
+<meta name="mcs-build" content="20261129000955">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129000735') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129000955') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -218,6 +218,12 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #pdfPages canvas{position:static;display:block;width:100%;height:auto;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;touch-action:auto}
 .band>div{text-align:center}.band>div:first-child{padding-left:8px}
 .step .box{text-align:center}.step .box .sh{justify-content:center}
+/* MIRE TEMPORAIRE : repères en haut pour comparer le flou iOS entre l'écran machine et les rapports */
+.mire{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 28px);pointer-events:none;z-index:50;
+ background:repeating-linear-gradient(90deg,#C42F24 0 1px,transparent 1px 10px) left bottom/100% 9px no-repeat,
+            repeating-linear-gradient(90deg,#1F2A37 0 1px,transparent 1px 50px) left bottom/100% 18px no-repeat}
+.mire b{position:absolute;left:12px;bottom:20px;font:700 11px/1 var(--sans);color:#1F2A37;letter-spacing:.04em}
+.mire i{position:absolute;right:12px;bottom:20px;font:400 11px/1 var(--mono);color:#C42F24;font-style:normal}
 </style>
 </head>
 <body>
@@ -235,7 +241,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
   </form>
 </section>
 
-<div id="appView" class="hidden">
+<div id="appView" class="hidden"><div class="mire"><b>REPÈRES · MACHINE</b><i>1 2 3 4 5 6 7 8 9</i></div>
   <div class="topbar">
     <div id="tabs" class="tabs hidden"></div>
     <div id="single" class="single hidden"></div>
@@ -250,7 +256,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 </div>
 
 <div id="curBar" class="hidden"></div>
-<div id="rapView" class="hidden"></div>
+<div id="rapView" class="hidden"><div class="mire"><b>REPÈRES · RAPPORTS</b><i>1 2 3 4 5 6 7 8 9</i></div></div>
 <div id="rapToast" class="hidden"></div>
 <div id="rapPop" class="hidden"><button id="rapPopDel"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 5h14M7 5V3h4v2M4 5l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Supprimer</button></div>
 <div id="pdfView" class="hidden"><div class="ptop"><button class="back" id="pdfBack">‹ Retour</button><b id="pdfTitle"></b><span class="pacts"><button class="ml" id="pdfMail" aria-label="Envoyer le rapport par mail"><svg width="28" height="22" viewBox="0 0 18 14" aria-hidden="true"><rect x="1" y="1" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.8 2l7.2 5.6L16.2 2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><button class="share" id="pdfShare" aria-label="Partager"><svg width="24" height="30" viewBox="0 0 20 25" aria-hidden="true"><path d="M10 1.5v14M5.5 6L10 1.5 14.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 9.5H4a1.5 1.5 0 0 0-1.5 1.5v10.5A1.5 1.5 0 0 0 4 23h12a1.5 1.5 0 0 0 1.5-1.5V11A1.5 1.5 0 0 0 16 9.5h-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></span></div><button id="pdfHist" class="hidden"></button><div id="pdfPages"></div></div>
