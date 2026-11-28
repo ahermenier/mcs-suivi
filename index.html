@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=3">
 <link rel="apple-touch-icon" href="icon-192.png?v=3">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261128183933">
+<meta name="mcs-build" content="20261128211356">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261128183933') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261128211356') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -614,7 +614,14 @@ function card(m, stale){
   }
   const idp = [m.id ? '<b>'+esc(m.id)+'</b>' : '', m.ot ? 'OT N°'+esc(m.ot) : '', esc(m.battery||"")].filter(Boolean);
   if (idp.length) h += '<div class="idl">'+idp.join(' · ')+'</div>';
-  const rk = !active && m.finished && !chPause ? m.rk : null;   // fin de cycle avec décharge : le résultat dans les grandes cases (28/11/2026)
+  let rk = !active && m.finished && !chPause ? m.rk : null;   // fin de cycle avec décharge : le résultat dans les grandes cases (28/11/2026)
+  // PC encore en ancienne version (pas de « rk ») : mêmes grandes cases, lues dans la ligne « Autonomie 2h21 C5 · 353 Ah · 47 % »
+  // (28/11/2026 : plus de pavé vert, qui laissait croire qu'une batterie à 47 % était bonne)
+  if (!rk && !active && m.finished && !chPause && m.result) {
+    const r = /^Autonomie (\S+(?: C5)?) · ([\d\s\u202f\u00a0]+) Ah · (\d+) %/.exec(m.result);
+    const nom = /(\d+)\s*Ah/.exec(m.battery || "");
+    if (r) rk = { au: r[1], ah: r[2].replace(/\D/g, ""), pc: +r[3], nom: nom ? nom[1] : null };
+  }
   if (rk) {
     const dt = m.finished.split(" "), d = dt[0].slice(0, 5), hm = dt[1] || "";
     const verb = m.state === "Terminé" ? "terminé" : (m.state||"").includes("erreur") ? "arrêté par une erreur machine" : "arrêté par l'opérateur";
@@ -706,7 +713,7 @@ function drawChart(key, pts){
   const padR = 8, padT = 24, padB = zv0 ? 46 : 18, ph = H - padT - padB;   // zoomé : barre de position sous les heures
   const sc = Array.isArray(m.sc) ? m.sc : null;
   // Marge gauche juste à la largeur des graduations (26/11/2026 : « serrer à gauche ») : plus de place pour les courbes
-  const laneRange = (li, idx) => { if (sc) return [sc[li*2], sc[li*2+1]]; const vals = pts.map(p => p[idx]).filter(x => x != null); let mn = Math.min(...vals), mx = Math.max(...vals); if (mx - mn < 1) { mx += 1; mn -= 1; } return [mn, mx]; };
+  const laneRange = (li, idx) => { if (sc) { const lo = sc[li*2], hi = sc[li*2+1]; return [lo < 0 && pts.every(p => p[idx] == null || p[idx] >= 0) ? 0 : lo, hi]; }   /* 28/11 : pas d'échelle négative pour des valeurs positives */ const vals = pts.map(p => p[idx]).filter(x => x != null); let mn = Math.min(...vals), mx = Math.max(...vals); if (mx - mn < 1) { mx += 1; mn -= 1; } return [mn, mx]; };
   g.font = "500 10.5px IBM Plex Sans Condensed, system-ui, sans-serif";
   let labW = 0;
   { const tw = LANES.reduce((a, l) => a + l[3], 0), av = 1 - GAP * (LANES.length - 1);
