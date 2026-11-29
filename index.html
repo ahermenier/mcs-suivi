@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129200630">
+<meta name="mcs-build" content="20261129201254">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129200630') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129201254') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -216,7 +216,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #pdfHist{border:0;border-bottom:1px solid var(--rule);background:#fff;color:var(--blue);font:600 14px var(--sans);padding:9px 12px;text-align:left}
 #pdfView .ptop .share{border:0;background:none;color:var(--blue);padding:0;width:44px;height:40px;display:inline-flex;align-items:center;justify-content:center}
 #pdfPages{flex:1;overflow:auto;padding:10px 8px calc(10px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-#pdfPages canvas{position:static;display:block;width:100%;height:auto;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;touch-action:auto}
+#pdfPages{touch-action:pan-x pan-y}   /* zoom à deux doigts géré par l'appli (29/11/2026) : la page entière ne s'agrandit pas */
+#pdfInner{width:100%}
+#pdfPages canvas{position:static;display:block;width:100%;height:auto;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;touch-action:pan-x pan-y}
 .band>div{text-align:center}.band>div:first-child{padding-left:8px}
 .step .box{text-align:center}.step .box .sh{justify-content:center}
 /* Menu « ··· » et recherche de cellule (29/11/2026) */
@@ -1450,17 +1452,58 @@ async function openPdf(id){
     if (!b64) throw new Error("rapport PDF absent");
     const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     pdfBlob = new Blob([bytes], { type: "application/pdf" });
-    const doc = await lib.getDocument({ data: bytes }).promise;
-    $("pdfPages").innerHTML = "";
-    const w = $("pdfPages").clientWidth - 16, q = Math.min(4, (window.devicePixelRatio || 1) * 2);
-    for (let n = 1; n <= doc.numPages; n++) {
-      const page = await doc.getPage(n), vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: w / vp0.width * q });
-      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; $("pdfPages").appendChild(c);
-      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-    }
+    pdfDoc = await lib.getDocument({ data: bytes }).promise;
+    $("pdfPages").innerHTML = '<div id="pdfInner"></div>';
+    pdfZoom = 1; pdfRendered = 0;
+    await pdfRender(true);
   } catch(e){ $("pdfPages").innerHTML = '<div class="rload" style="margin-top:25vh">⚠ '+esc(friendly(e.message))+'</div>'; }
 }
-$("pdfBack").addEventListener("click", () => { $("pdfView").classList.add("hidden"); $("pdfPages").innerHTML = ""; $("rapToast").classList.add("hidden"); });
+// Zoom du rapport (29/11/2026) : écarter deux doigts (1× à 4×), double appui pour 2,5× / revenir ; pages redessinées nettes
+let pdfDoc = null, pdfZoom = 1, pdfRendered = 0, pdfPinch = null, pdfTap = null, pdfRenderSeq = 0, pdfRenderTimer = null;
+function pdfBaseWidth(){ return $("pdfPages").clientWidth - 16; }
+async function pdfRender(first){
+  if (!pdfDoc) return;
+  const seq = ++pdfRenderSeq, inner = $("pdfInner"), w = pdfBaseWidth() * pdfZoom, dpr = window.devicePixelRatio || 1;
+  const q = Math.min(4096 / w, first ? Math.min(4, dpr * 2) : Math.max(dpr, Math.min(4, dpr * 2 / Math.sqrt(pdfZoom))));   // net au zoom, sans dépasser 4096 px
+  for (let n = 1; n <= pdfDoc.numPages; n++) {
+    const page = await pdfDoc.getPage(n), vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: w / vp0.width * q });
+    const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    if (seq !== pdfRenderSeq) return;   // zoom changé entre-temps : la suite sera redessinée
+    const old = inner.children[n - 1]; if (old) inner.replaceChild(c, old); else inner.appendChild(c);
+  }
+  pdfRendered = pdfZoom;
+}
+function pdfSetZoom(z, cx, cy){   // cx, cy : point de l'écran qui reste sous le doigt
+  const box = $("pdfPages"), inner = $("pdfInner"); if (!inner) return;
+  z = Math.max(1, Math.min(4, z));
+  const r = box.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+  const fx = (box.scrollLeft + px) / pdfZoom, fy = (box.scrollTop + py) / pdfZoom;
+  pdfZoom = z; inner.style.width = z === 1 ? "100%" : (pdfBaseWidth() * z) + "px";
+  box.scrollLeft = fx * z - px; box.scrollTop = fy * z - py;
+  clearTimeout(pdfRenderTimer);
+  if (Math.abs(pdfZoom - pdfRendered) > 0.25) pdfRenderTimer = setTimeout(() => pdfRender(false), 250);
+}
+(function(){
+  const box = $("pdfPages"), dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) { pdfPinch = { d0: Math.max(20, dist(e.touches)), z0: pdfZoom }; pdfTap = null; return; }
+    if (e.touches.length === 1) {
+      const t = e.touches[0], now = Date.now();
+      if (pdfTap && now - pdfTap.at < 300 && Math.hypot(t.clientX - pdfTap.x, t.clientY - pdfTap.y) < 30) {
+        e.preventDefault(); pdfSetZoom(pdfZoom > 1.2 ? 1 : 2.5, t.clientX, t.clientY); pdfTap = null; return;
+      }
+      pdfTap = { at: now, x: t.clientX, y: t.clientY };
+    }
+  }, { passive: false });
+  box.addEventListener("touchmove", e => {
+    if (!pdfPinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const t = e.touches; pdfSetZoom(pdfPinch.z0 * dist(t) / pdfPinch.d0, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+  }, { passive: false });
+  box.addEventListener("touchend", e => { if (e.touches.length < 2) pdfPinch = null; }, { passive: true });
+})();
+$("pdfBack").addEventListener("click", () => { $("pdfView").classList.add("hidden"); $("pdfPages").innerHTML = ""; pdfDoc = null; ++pdfRenderSeq; $("rapToast").classList.add("hidden"); });
 $("pdfMail").addEventListener("click", () => { if (pdfId) rapMail(pdfId); });
 $("pdfHist").addEventListener("click", () => { const id = pdfId; $("pdfView").classList.add("hidden"); $("pdfPages").innerHTML = ""; if (id) rapOpenFiche(id); });
 $("pdfShare").addEventListener("click", async () => {
