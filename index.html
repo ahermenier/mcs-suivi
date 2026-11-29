@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129153626">
+<meta name="mcs-build" content="20261129163712">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129153626') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129163712') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -225,7 +225,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #moreMenu button:active{background:#F1F3F6}#moreMenu button.mute{color:var(--muted)}#moreMenu .msep{height:1px;background:var(--rule);margin:4px 8px}
 #cellView{position:fixed;inset:0;background:#fff;z-index:16;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 12px calc(8px + env(safe-area-inset-bottom));overflow:hidden}
 #cellView .lead{font-size:14px;color:var(--muted);margin:0 0 12px}
-#cellView .seg{margin-bottom:14px}#cellView .seg .tech{font-size:13px;color:var(--muted);margin:0 0 4px}#cellView .segrow{display:flex;gap:8px;margin-bottom:8px}
+#cellView .seg{margin-bottom:14px}#cellView .tsel,#cellView .segrow{display:flex;gap:8px}#cellView .tsel{margin-bottom:8px}
+#cellView .seg .tsel button{flex:1;height:42px;border-radius:4px;border:1px solid var(--rule);background:#fff;color:var(--ink);font:600 16px var(--sans)}
+#cellView .seg .tsel button.on{background:#E7EEF7;border-color:var(--blue);color:var(--blue)}
 #cellView .seg button{flex:1;height:52px;border-radius:4px;border:1px solid var(--rule);background:#F7F8FA;color:var(--ink);font:600 16px var(--sans);display:flex;flex-direction:column;align-items:center;justify-content:center}
 #cellView .seg button span{font:400 12.5px var(--sans);color:var(--muted)}
 #cellView .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}#cellView .seg button.on span{color:#DCE6F3}
@@ -472,10 +474,14 @@ function cellOpen(){
 function cellRun(rebuildSeg){
   const d = cellsData(), r = d.Ranges.find(x => x.Name === cellRange) || d.Ranges[0];
   if (rebuildSeg) {
-    // Gammes rangées par technologie (29/11/2026) : Plomb ouvert (PzS, PzB), Gel (PzV, PzVB)
+    // D'abord la technologie (Plomb ouvert / Gel), puis ses gammes (29/11/2026, maquette validée, comme le PC)
     const techs = [...new Set(d.Ranges.map(x => x.Tech))];
-    $("cellSeg").innerHTML = techs.map(tc => '<div class="tech">' + esc(tc) + '</div><div class="segrow">' + d.Ranges.filter(x => x.Tech === tc).map(x => '<button data-r="' + esc(x.Name) + '"' + (x.Name === r.Name ? ' class="on"' : '') + '>' + esc(x.Name) + (x.Width ? '<span>largeur ' + x.Width + ' mm</span>' : '') + '</button>').join("") + '</div>').join("");
-    $("cellSeg").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { cellRange = b.dataset.r; store.set("mcs_cell_range", cellRange); cellRun(true); }));
+    $("cellSeg").innerHTML = '<div class="tsel">' + techs.map(tc => '<button data-t="' + esc(tc) + '"' + (tc === r.Tech ? ' class="on"' : '') + '>' + esc(tc) + '</button>').join("") + '</div>'
+      + '<div class="segrow">' + d.Ranges.filter(x => x.Tech === r.Tech).map(x => '<button data-r="' + esc(x.Name) + '"' + (x.Name === r.Name ? ' class="on"' : '') + '>' + esc(x.Name) + (x.Width ? '<span>largeur ' + x.Width + ' mm</span>' : '') + '</button>').join("") + '</div>';
+    $("cellSeg").querySelectorAll(".tsel button").forEach(b => b.addEventListener("click", () => {   // même largeur dans l'autre technologie (PzS 198 → PzV 198)
+      const list = d.Ranges.filter(x => x.Tech === b.dataset.t), nr = list.find(x => x.Width === r.Width) || list[0];
+      cellRange = nr.Name; store.set("mcs_cell_range", cellRange); cellRun(true); }));
+    $("cellSeg").querySelectorAll(".segrow button").forEach(b => b.addEventListener("click", () => { cellRange = b.dataset.r; store.set("mcs_cell_range", cellRange); cellRun(true); }));
   }
   const p = s => { const x = parseFloat(String(s).replace(",", ".")); return x > 0 ? x : null; };
   const t = p($("cellT").value), h = p($("cellH").value);
