@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129165654">
+<meta name="mcs-build" content="20261129184547">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129165654') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129184547') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -466,7 +466,7 @@ function cellOpen(){
   const last = d.Ranges.find(r => r.Name === cellRange);
   if (last.Tech !== "Plomb ouvert") { const lead = d.Ranges.filter(r => r.Tech === "Plomb ouvert"); if (lead.length) cellRange = (lead.find(r => r.Width === last.Width) || lead[0]).Name; }
   v.innerHTML = '<div class="rtop"><button class="back" id="cellBack">‹ Retour</button><h2>Recherche de cellule</h2></div>'
-    + '<div class="scroll"><p class="lead">Mesurez un élément : l\'appli retrouve sa désignation, sa capacité C5 et sa technologie.</p>'
+    + '<div class="scroll"><p class="lead">Mesurez un élément : l\'appli retrouve ses caractéristiques.</p>'
     + '<div class="seg" id="cellSeg"></div>'
     + '<div class="flds"><div>Épaisseur (mm)<input id="cellT" type="text" inputmode="decimal" autocomplete="off"></div><div>Hauteur (mm)<input id="cellH" type="text" inputmode="decimal" autocomplete="off"></div></div>'
     + '<div id="cellRes"></div><button class="all" id="cellAll"></button><div id="cellTab"></div></div><div class="foot" id="cellFoot"></div>';
