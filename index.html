@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129220142">
+<meta name="mcs-build" content="20261129222008">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129220142') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129222008') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -434,7 +434,17 @@ function applyAt(path, data, merge){
 // Doigt posé sur le graphique : la page n'est pas reconstruite (sinon le graphique touché est remplacé et le curseur
 // ne suit plus le doigt au bout de quelques secondes, constaté le 26/11/2026) ; mise à jour dès que le doigt est levé
 let touching = false, renderWaiting = false;
-function scheduleRender(){ if (touching) { renderWaiting = true; return; } if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); }
+// Bouton qui ne réagit pas au 1er appui (29/11/2026) : la page était reconstruite par une mise à jour (mesures toutes les
+// 5 s) entre le moment où le doigt se pose et celui où il se lève ; le bouton touché était remplacé par un neuf et
+// l'appui perdu, alors qu'il s'était bien animé. Maintenant, rien n'est reconstruit tant qu'un doigt est posé, ni
+// pendant les 450 ms qui suivent (le temps que l'appui soit traité) ; la mise à jour passe juste après.
+let fingerDown = false, fingerUp = 0, idleTimer = null; const idleJobs = new Map();
+function fingerBusy(){ return fingerDown || Date.now() - fingerUp < 450; }
+function whenIdle(key, fn){ if (!fingerBusy()) { fn(); return; } idleJobs.set(key, fn); if (!idleTimer) idleTimer = setTimeout(idleFlush, 460); }
+function idleFlush(){ idleTimer = null; if (fingerBusy()) { idleTimer = setTimeout(idleFlush, 150); return; } const jobs = [...idleJobs.values()]; idleJobs.clear(); jobs.forEach(f => { try { f(); } catch(e){} }); }
+document.addEventListener("touchstart", () => { fingerDown = true; }, { capture: true, passive: true });
+["touchend", "touchcancel"].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) { fingerDown = false; fingerUp = Date.now(); } }, { capture: true, passive: true }));
+function scheduleRender(){ if (touching) { renderWaiting = true; return; } if (fingerBusy()) { whenIdle("render", scheduleRender); return; } if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); }
 async function loadHist(){ try { hists = await dbGet("hist") || {}; scheduleRender(); } catch(e){} }
 
 $("loginForm").addEventListener("submit", async e => {
@@ -572,7 +582,7 @@ function cellsNorm(c){
 }
 function cellsData(){ try { const c = JSON.parse(store.get("mcs_cells") || "null"); if (c && c.Ranges && c.Ranges.length) return cellsNorm(c); } catch(e){} return CELLS_DEFAULT; }
 async function cellsRefresh(){   // version de MCS Studio, gardée sur le téléphone
-  try { const c = await dbGet("config/cellules"); if (c && c.Ranges && c.Ranges.length) { store.set("mcs_cells", JSON.stringify(c)); if (!$("cellView").classList.contains("hidden")) cellRun(true); } } catch(e){}
+  try { const c = await dbGet("config/cellules"); if (c && c.Ranges && c.Ranges.length) { store.set("mcs_cells", JSON.stringify(c)); if (!$("cellView").classList.contains("hidden")) whenIdle("cells", () => cellRun(true)); } } catch(e){}
 }
 let cellRange = store.get("mcs_cell_range") || "PzS", cellTable = false;
 const n0 = v => num(v, 0), n1 = v => num(v, 1);
@@ -1332,7 +1342,7 @@ async function rapLoad(){
     rapIdx = list;
   } catch(e){ rapIdx = rapIdx || []; $("rapMsg") && ($("rapMsg").textContent = "⚠ " + friendly(e.message)); }
   rapLoading = false;
-  if (rapScreen === "list" && $("rapBody") && document.activeElement && document.activeElement.id === "rapSearch") rapRefreshList(); else rapDraw();
+  whenIdle("rap", () => { if (rapScreen === "list" && $("rapBody") && document.activeElement && document.activeElement.id === "rapSearch") rapRefreshList(); else rapDraw(); });
 }
 // Rapport du cycle qui vient de finir : cherché dans l'index (relu toutes les 10 s tant qu'il n'y est pas)
 function rapFind(file, sim){ return (rapIdx || []).find(r => r.f === file && !!r.sim === !!sim); }
