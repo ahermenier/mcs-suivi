@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129124134">
+<meta name="mcs-build" content="20261129124723">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129124134') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129124723') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -151,8 +151,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 }
 .rapbtn{width:34px;justify-content:center;color:var(--ink)}
 #rapView{position:fixed;inset:0;background:#fff;z-index:15;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 12px calc(8px + env(safe-area-inset-bottom))}
-.rtop{display:flex;align-items:flex-end;gap:8px;border-bottom:1px solid var(--rule);padding-bottom:7px;margin-bottom:10px}
-.rtop .back{border:0;background:none;color:var(--blue);font:600 17px var(--sans);padding:0 6px 0 0;display:flex;align-items:center;gap:2px;height:28px}
+.rtop{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--rule);height:41px;margin-bottom:10px}   /* même hauteur que la barre des onglets (40 + filet) : filet et textes au même niveau sur tous les écrans (29/11/2026) */
+.rtop .back{border:0;background:none;color:var(--blue);font:600 17px var(--sans);padding:0 6px 0 0;display:flex;align-items:center;gap:2px;height:40px}
 .rtop h2{flex:1;margin:0;font-size:19px;font-weight:700;text-align:center;padding-right:58px}
 .rsearch{position:relative;margin-bottom:8px}
 .rsearch input{height:42px;padding-left:36px;font-size:16px;border-radius:4px}
@@ -200,18 +200,18 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
   font:500 14px var(--sans);padding:10px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #rapToast.ok{background:var(--ok)}#rapToast.bad{background:var(--danger)}
 #pdfView{position:fixed;inset:0;background:#E9ECF0;z-index:25;display:flex;flex-direction:column}
-#pdfView .ptop{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;column-gap:8px;background:#fff;border-bottom:1px solid var(--rule);padding:calc(env(safe-area-inset-top) + 6px) 12px 7px}   /* même géométrie que l'en-tête des Rapports (.rtop) : « Retour » au même endroit (29/11/2026) */
-#pdfView .ptop .back{border:0;background:none;color:var(--blue);font:600 17px var(--sans);padding:0 6px 0 0;height:28px;justify-self:start;display:inline-flex;align-items:center}
+#pdfView .ptop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:8px;background:#fff;border-bottom:1px solid var(--rule);padding:calc(env(safe-area-inset-top) + 6px) 12px 0;min-height:calc(env(safe-area-inset-top) + 47px)}   /* même géométrie que l'en-tête des Rapports (.rtop) : « Retour » au même endroit (29/11/2026) */
+#pdfView .ptop .back{border:0;background:none;color:var(--blue);font:600 17px var(--sans);padding:0 6px 0 0;height:40px;justify-self:start;display:inline-flex;align-items:center}
 #pdfView .ptop b{text-align:center;font-size:19px;font-weight:700;line-height:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
-#pdfView .ptop .pacts{justify-self:end;display:inline-flex;align-items:center;gap:0;height:28px;margin-right:-10px}   /* icônes sur la même grille 24 px, trait 2 : le pictogramme de droite s'aligne sur la marge comme « ‹ Retour » à gauche */
-#pdfView .ptop .ml{border:0;background:none;color:var(--blue);padding:0;width:44px;height:28px;display:inline-flex;align-items:center;justify-content:center}
+#pdfView .ptop .pacts{justify-self:end;display:inline-flex;align-items:center;gap:0;height:40px;margin-right:-10px}   /* icônes sur la même grille 24 px, trait 2 : le pictogramme de droite s'aligne sur la marge comme « ‹ Retour » à gauche */
+#pdfView .ptop .ml{border:0;background:none;color:var(--blue);padding:0;width:44px;height:40px;display:inline-flex;align-items:center;justify-content:center}
 /* Appui long sur un rapport (27/11/2026) : bulle « Supprimer » près du doigt */
 #rapPop{position:fixed;z-index:26;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px}
 #rapPop button{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--danger);font:600 16px var(--sans);height:44px;padding:0 16px 0 12px;white-space:nowrap}
 .ritem.held{background:#EEF2F7}
 .ritem{-webkit-touch-callout:none}
 #pdfHist{border:0;border-bottom:1px solid var(--rule);background:#fff;color:var(--blue);font:600 14px var(--sans);padding:9px 12px;text-align:left}
-#pdfView .ptop .share{border:0;background:none;color:var(--blue);padding:0;width:44px;height:28px;display:inline-flex;align-items:center;justify-content:center}
+#pdfView .ptop .share{border:0;background:none;color:var(--blue);padding:0;width:44px;height:40px;display:inline-flex;align-items:center;justify-content:center}
 #pdfPages{flex:1;overflow:auto;padding:10px 8px calc(10px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 #pdfPages canvas{position:static;display:block;width:100%;height:auto;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;touch-action:auto}
 .band>div{text-align:center}.band>div:first-child{padding-left:8px}
