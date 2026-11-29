@@ -1,7 +1,7 @@
 // MCS Suivi : copie de l'appli sur le téléphone (29/11/2026), pour l'ouvrir même sans réseau.
 // Page : réseau d'abord (toujours la dernière version publiée), copie si hors ligne. Fichiers fixes : copie d'abord.
 // Polices : copie, rafraîchie en arrière-plan. Firebase (mesures, rapports) : jamais mis en copie ici.
-const V = "mcs-20261129201254";
+const V = "mcs-20261129220142";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "pdfjs/pdf.min.js", "pdfjs/pdf.worker.min.js"];
 const FONTS = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap";
 // Polices mises en copie dès l'installation (sinon, hors ligne, l'appli s'affiche dans la police du téléphone)
@@ -30,4 +30,22 @@ self.addEventListener("fetch", e => {
     return;
   }
   e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(k => k.put(r, c)); } return res; })));
+});
+
+// Notifications (29/11/2026) : envoyées par MCS Studio, affichées par le téléphone ; un appui ouvre l'appli sur la machine
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch(err){ d = { title: "MCS Suivi", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "MCS Suivi", {
+    body: d.body || "", tag: d.tag || undefined, icon: "icon-192.png", badge: "icon-192.png", data: { key: d.key || null }
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const key = e.notification.data && e.notification.data.key;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const c = list.find(w => w.url.includes(self.registration.scope)) || list[0];
+    if (c) { if (key) c.postMessage({ open: key }); return c.focus(); }
+    return self.clients.openWindow("./" + (key ? "?m=" + encodeURIComponent(key) : ""));
+  }));
 });
