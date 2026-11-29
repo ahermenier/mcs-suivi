@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129131054">
+<meta name="mcs-build" content="20261129133015">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129131054') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129133015') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -800,9 +800,15 @@ function drawChart(key, pts){
       const vy = Math.max(top, Math.min(bot, Y(lv[idx])));
       const px = X(lastX); let lx = Math.min(px + 2, W - 1 - tw);   // à droite, calée sur le bord (déborde dans la marge droite)
       // Valeur au-dessus OU au-dessous de la courbe sur toute sa largeur, jamais traversée par elle (26/11/2026)
-      let yMin = vy, yMax = vy;
-      pts.forEach(p => { const v = p[idx]; if (v == null || isNaN(v)) return; const x = X(p[0]); if (x < lx - 3 || x > lx + tw + 3) return;
-        const y = Math.max(top, Math.min(bot, Y(v))); yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); });
+      // Hauteurs prises par la courbe sous toute la largeur du texte, segments compris (29/11/2026 : un segment qui entrait
+      // dans la zone sans point à l'intérieur n'était pas vu, et la valeur se posait dessus)
+      let yMin = vy, yMax = vy; const x0 = lx - 3, x1 = lx + tw + 3; let prev = null;
+      const take = y => { y = Math.max(top, Math.min(bot, y)); yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); };
+      pts.forEach(p => { const v = p[idx]; if (v == null || isNaN(v)) { prev = null; return; } const cur = [X(p[0]), Y(v)];
+        if (prev) { const [ax, ay] = prev, [bx, by] = cur; const lo = Math.max(x0, Math.min(ax, bx)), hi = Math.min(x1, Math.max(ax, bx));
+          if (lo <= hi) { const at = x => bx === ax ? ay : ay + (by - ay) * (x - ax) / (bx - ax); take(at(lo)); take(at(hi)); if (bx === ax) take(by); } }
+        else if (cur[0] >= x0 && cur[0] <= x1) take(cur[1]);
+        prev = cur; });
       // Au-dessus ou au-dessous du point selon la courbe (26/11/2026) : courbe qui arrive d'en haut (elle descend) → valeur
       // dessous ; qui arrive d'en bas ou à plat → valeur dessus. Côté opposé s'il n'y a pas la place dans la bande.
       const up = yMin - 10, dn = yMax + 10, fromAbove = yMin < vy - 2 && yMax <= vy + 2;
