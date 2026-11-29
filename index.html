@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129114339">
+<meta name="mcs-build" content="20261129124134">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129114339') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129124134') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -62,7 +62,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .name{font-size:19px;font-weight:700}
 .dot{width:8px;height:8px;display:inline-block;flex:none;border-radius:50%}
 /* 28/11/2026 : même pastille d'état que le PC (texte, couleurs, forme) */
-.state{display:inline-flex;align-items:center;font:600 14px var(--sans);padding:3px 10px;border-radius:3px}
+.state{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--sans);padding:3px 10px;border-radius:3px}
 .simchip{font:500 11px var(--mono);letter-spacing:.06em;color:#8A5A00;border:1px solid #8A5A00;padding:0 5px}
 .fresh .live{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
 .fresh.bad{color:var(--warn);font-weight:600}.fresh.bad .live{background:var(--warn)}
@@ -200,18 +200,18 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
   font:500 14px var(--sans);padding:10px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 #rapToast.ok{background:var(--ok)}#rapToast.bad{background:var(--danger)}
 #pdfView{position:fixed;inset:0;background:#E9ECF0;z-index:25;display:flex;flex-direction:column}
-#pdfView .ptop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:8px;background:#fff;border-bottom:1px solid var(--rule);padding:calc(env(safe-area-inset-top) + 2px) 12px 4px}
-#pdfView .ptop .back{border:0;background:none;color:var(--blue);font:600 17px/44px var(--sans);padding:0;height:44px;justify-self:start;display:inline-flex;align-items:center}
-#pdfView .ptop b{text-align:center;font-size:19px;font-weight:700;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
-#pdfView .ptop .pacts{justify-self:end;display:inline-flex;align-items:center;gap:0;height:44px;margin-right:-10px}   /* icônes sur la même grille 24 px, trait 2 : le pictogramme de droite s'aligne sur la marge comme « ‹ Retour » à gauche */
-#pdfView .ptop .ml{border:0;background:none;color:var(--blue);padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center}
+#pdfView .ptop{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;column-gap:8px;background:#fff;border-bottom:1px solid var(--rule);padding:calc(env(safe-area-inset-top) + 6px) 12px 7px}   /* même géométrie que l'en-tête des Rapports (.rtop) : « Retour » au même endroit (29/11/2026) */
+#pdfView .ptop .back{border:0;background:none;color:var(--blue);font:600 17px var(--sans);padding:0 6px 0 0;height:28px;justify-self:start;display:inline-flex;align-items:center}
+#pdfView .ptop b{text-align:center;font-size:19px;font-weight:700;line-height:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+#pdfView .ptop .pacts{justify-self:end;display:inline-flex;align-items:center;gap:0;height:28px;margin-right:-10px}   /* icônes sur la même grille 24 px, trait 2 : le pictogramme de droite s'aligne sur la marge comme « ‹ Retour » à gauche */
+#pdfView .ptop .ml{border:0;background:none;color:var(--blue);padding:0;width:44px;height:28px;display:inline-flex;align-items:center;justify-content:center}
 /* Appui long sur un rapport (27/11/2026) : bulle « Supprimer » près du doigt */
 #rapPop{position:fixed;z-index:26;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px}
 #rapPop button{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--danger);font:600 16px var(--sans);height:44px;padding:0 16px 0 12px;white-space:nowrap}
 .ritem.held{background:#EEF2F7}
 .ritem{-webkit-touch-callout:none}
 #pdfHist{border:0;border-bottom:1px solid var(--rule);background:#fff;color:var(--blue);font:600 14px var(--sans);padding:9px 12px;text-align:left}
-#pdfView .ptop .share{border:0;background:none;color:var(--blue);padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center}
+#pdfView .ptop .share{border:0;background:none;color:var(--blue);padding:0;width:44px;height:28px;display:inline-flex;align-items:center;justify-content:center}
 #pdfPages{flex:1;overflow:auto;padding:10px 8px calc(10px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 #pdfPages canvas{position:static;display:block;width:100%;height:auto;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;touch-action:auto}
 .band>div{text-align:center}.band>div:first-child{padding-left:8px}
@@ -602,8 +602,19 @@ function card(m, stale){
   // Le nom est déjà dans l'onglet : la carte commence directement par l'état
   h += '<div class="row">';
   // Même texte que la pastille du PC : le type de cycle pendant la marche (« Programme Auto »), sinon l'état
-  const pill = m.running && !m.paused && m.kind ? m.kind : m.state;
-  h += '<span class="state" style="color:'+fg+';background:'+bg+'">'+esc(pill)+'</span>'+freshTxt(m)+(m.sim && !tabsShown ? '<span class="simchip">SIMULATION</span>' : '')+'</div>';
+  // État lisible d'un coup d'œil (29/11/2026, même texte que le PC) : « ▶ En cours · étape 3/6 », « ✓ Terminé le 28/11 à 20:20 »
+  let pill = m.state, glyph = "";
+  if (m.running && !m.paused && m.state === "En marche") {
+    const act = (m.steps || []).filter(x => x.state !== "skip"), k = act.findIndex(x => x.state === "now");
+    pill = "En cours · " + (k >= 0 && act.length > 1 ? "étape " + (k + 1) + "/" + act.length : (m.kind || "cycle"));
+    glyph = '<svg width="9" height="11" viewBox="0 0 9 11" aria-hidden="true"><path d="M1 1l7 4.5L1 10z" fill="currentColor"/></svg>';
+  } else if (!m.running && m.finished && !chPause && /^(Terminé|Arrêté)/.test(m.state || "")) {
+    const dt = m.finished.split(" "), when = " le " + dt[0].slice(0, 5) + " à " + (dt[1] || "");
+    const err = (m.state || "").includes("erreur");
+    pill = (m.state === "Terminé" ? "Terminé" : err ? "Arrêté par erreur" : "Arrêté") + when;
+    if (m.state === "Terminé") glyph = '<svg width="12" height="11" viewBox="0 0 12 11" aria-hidden="true"><path d="M1 6l3.2 3.2L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  h += '<span class="state" style="color:'+fg+';background:'+bg+'">'+glyph+esc(pill)+'</span>'+freshTxt(m)+(m.sim && !tabsShown ? '<span class="simchip">SIMULATION</span>' : '')+'</div>';
   if (ch) {
     const bad = ch.phase === "failed" || ch.phase === "interrupted" || ch.wait;
     let line = ch.line || "";
@@ -623,7 +634,8 @@ function card(m, stale){
   if (rk) {
     const dt = m.finished.split(" "), d = dt[0].slice(0, 5), hm = dt[1] || "";
     const verb = m.state === "Terminé" ? "terminé" : (m.state||"").includes("erreur") ? "arrêté par une erreur machine" : "arrêté par l'opérateur";
-    h += '<div class="finl">'+verb+' le '+d+' à '+hm+(m.restV != null ? ' · repos '+num(m.restV,1)+' V' : '')+(m.t != null ? ' · <span'+(m.t>=TH.ht?' class="hot"':'')+'>'+m.t+' °C</span>' : '')+'</div>';
+    const fparts = [m.restV != null ? 'repos '+num(m.restV,1)+' V' : '', m.t != null ? '<span'+(m.t>=TH.ht?' class="hot"':'')+'>'+m.t+' °C</span>' : ''].filter(Boolean);
+    if (fparts.length) h += '<div class="finl">'+fparts.join(' · ')+'</div>';   // la date de fin est dans l'étiquette (29/11/2026)
   } else if (!active && m.finished && !chPause) {   // pause du réveil : le bloc bleu au-dessus suffit
     const ok = m.state === "Terminé", err = (m.state||"").includes("erreur");
     const c = ok ? "var(--ok)" : err ? "var(--danger)" : "var(--muted)";
