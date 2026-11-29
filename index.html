@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129125928">
+<meta name="mcs-build" content="20261129131054">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129125928') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129131054') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -615,6 +615,11 @@ function card(m, stale){
     if (m.state === "Terminé") glyph = '<svg width="12" height="11" viewBox="0 0 12 11" aria-hidden="true"><path d="M1 6l3.2 3.2L11 1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     else glyph = '<svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><rect x=".5" y=".5" width="8" height="8" fill="currentColor"/></svg>';   // ■ arrêté
   } else if (m.paused || m.state === "En pause" || (chPause && (m.state || "").startsWith("Réveil"))) {
+    // Durée de la pause, même règle que le PC (Fmt.PauseDur) : rien la 1re minute, « 12 min », puis « 1h05 » (29/11/2026)
+    if (m.pausedAt && m.state === "En pause") {
+      const mn = Math.floor((pcNow(m.key) - m.pausedAt) / 60000);
+      if (mn >= 1) pill += " · " + (mn < 60 ? mn + " min" : Math.floor(mn / 60) + "h" + String(mn % 60).padStart(2, "0"));
+    }
     glyph = '<svg width="9" height="10" viewBox="0 0 9 10" aria-hidden="true"><path d="M.5 .5h2.6v9H.5zM5.9 .5h2.6v9H5.9z" fill="currentColor"/></svg>';   // ❚❚ pause (29/11/2026, comme le PC)
   }
   h += '<span class="state" style="color:'+fg+';background:'+bg+'">'+glyph+esc(pill)+'</span>'+freshTxt(m)+(m.sim && !tabsShown ? '<span class="simchip">SIMULATION</span>' : '')+'</div>';
