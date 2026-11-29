@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261129133015">
+<meta name="mcs-build" content="20261129145106">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261129133015') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261129145106') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -216,6 +216,33 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #pdfPages canvas{position:static;display:block;width:100%;height:auto;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff;touch-action:auto}
 .band>div{text-align:center}.band>div:first-child{padding-left:8px}
 .step .box{text-align:center}.step .box .sh{justify-content:center}
+/* Menu « ··· » et recherche de cellule (29/11/2026) */
+#moreMenu{position:fixed;z-index:40;right:12px;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:4px;min-width:230px}
+#moreMenu button{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 12px;border:0;background:none;font:600 16px var(--sans);color:var(--ink);text-align:left;border-radius:6px}
+#moreMenu button:active{background:#F1F3F6}#moreMenu button.mute{color:var(--muted)}#moreMenu .msep{height:1px;background:var(--rule);margin:4px 8px}
+#cellView{position:fixed;inset:0;background:#fff;z-index:16;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 12px calc(8px + env(safe-area-inset-bottom));overflow:hidden}
+#cellView .lead{font-size:14px;color:var(--muted);margin:0 0 12px}
+#cellView .seg{display:flex;gap:8px;margin-bottom:14px}
+#cellView .seg button{flex:1;height:52px;border-radius:4px;border:1px solid var(--rule);background:#F7F8FA;color:var(--ink);font:600 16px var(--sans);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#cellView .seg button span{font:400 12.5px var(--sans);color:var(--muted)}
+#cellView .seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}#cellView .seg button.on span{color:#DCE6F3}
+#cellView .flds{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+#cellView .flds div{font-size:14px;color:var(--muted)}
+#cellView .flds input{display:block;width:100%;margin-top:5px;height:48px;border:1px solid var(--rule);border-radius:4px;padding:0 12px;font:600 22px var(--sans);color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+#cellView .flds input:focus{outline:2px solid var(--blue);outline-offset:-1px}
+#cellView .msg{font-size:13.5px;color:var(--muted);margin-bottom:6px}#cellView .msg.warn{color:var(--warn)}
+#cellView .card{border:1px solid var(--rule);border-radius:4px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;row-gap:3px;margin-bottom:8px}
+#cellView .card.first{border:2px solid var(--blue);padding:9px 11px}
+#cellView .card b{font:700 21px var(--sans)}#cellView .card .ah{font:700 25px var(--sans);color:var(--amp);text-align:right}
+#cellView .card .det{grid-column:1/3;font-size:13.5px;color:var(--muted)}
+#cellView .all{font:600 15px var(--sans);color:var(--blue);margin-top:8px;border:0;background:none;padding:0;text-align:left}
+#cellView .scroll{flex:1;min-height:0;overflow:auto;margin:0 -12px;padding:0 12px;-webkit-overflow-scrolling:touch}
+#cellView .foot{font-size:13px;color:var(--muted);text-align:center;padding:8px 0 4px;border-top:1px solid var(--rule)}
+#cellView table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+#cellView th{font:600 13px var(--sans);color:var(--muted);text-align:right;padding:6px 4px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:#fff}
+#cellView td{font-size:15px;text-align:right;padding:8px 4px;border-bottom:1px solid var(--rule)}
+#cellView th:first-child,#cellView td:first-child{text-align:left}#cellView td:first-child{font-weight:600}#cellView td.ah{font-weight:700;color:var(--amp)}
+#cellView tr.cls td{font-size:13.5px;color:var(--muted);font-weight:400;padding-top:12px;border-bottom:0}
 </style>
 </head>
 <body>
@@ -238,7 +265,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <div id="tabs" class="tabs hidden"></div>
     <div id="single" class="single hidden"></div>
     <button class="out rapbtn" id="rapBtn" aria-label="Rapports" title="Rapports"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
-    <button class="out" id="logoutBtn" aria-label="Déconnexion" title="Déconnexion"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg></button>
+    <button class="out" id="moreBtn" aria-label="Plus" title="Plus"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
   <div class="sub hidden" id="upd"></div>
   <main>
@@ -249,6 +276,8 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 
 <div id="curBar" class="hidden"></div>
 <div id="rapView" class="hidden"></div>
+<div id="moreMenu" class="hidden"><button id="mCell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13.5" rx="2.5"/><path d="M5.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5zM10.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5z" fill="currentColor" stroke="none"/><path d="M20 5v15.5M18.2 6.8L20 5l1.8 1.8M18.2 18.7L20 20.5l1.8-1.8"/></svg><span>Recherche de cellule</span></button><div class="msep"></div><button id="mOut" class="mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H4"/></svg><span>Déconnexion</span></button></div>
+<div id="cellView" class="hidden"></div>
 <div id="rapToast" class="hidden"></div>
 <div id="rapPop" class="hidden"><button id="rapPopDel"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 5h14M7 5V3h4v2M4 5l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Supprimer</button></div>
 <div id="pdfView" class="hidden"><div class="ptop"><button class="back" id="pdfBack">‹ Retour</button><b id="pdfTitle"></b><span class="pacts"><button class="ml" id="pdfMail" aria-label="Envoyer le rapport par mail"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 -1.5)"><rect x="2.5" y="8" width="19" height="13" rx="2.5"/><path d="M3.5 9.5l8.5 6 8.5-6"/></g></svg></button><button class="share" id="pdfShare" aria-label="Partager"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 -1.5)"><path d="M9.5 8H8a2.5 2.5 0 0 0-2.5 2.5v8A2.5 2.5 0 0 0 8 21h8a2.5 2.5 0 0 0 2.5-2.5v-8A2.5 2.5 0 0 0 16 8h-1.5"/><path d="M12 2.5v12M8.8 5.7L12 2.5l3.2 3.2"/></g></svg></button></span></div><button id="pdfHist" class="hidden"></button><div id="pdfPages"></div></div>
@@ -329,7 +358,7 @@ function showLogin(){
   $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden"); clearInterval(timer); timer = null; closeStream(); }
 function showApp(){
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
-  refresh(); loadHist(); openStream();
+  refresh(); loadHist(); openStream(); cellsRefresh();
   // Filet de sécurité : relecture complète toutes les 30 s, graphes toutes les 60 s ; l'affichage vit surtout du flux en direct
   if (!timer) { timer = setInterval(() => { if (document.hidden) return; refresh(); if (++tick % 2 === 0) loadHist(); }, 30000); }
 }
@@ -387,7 +416,76 @@ $("loginForm").addEventListener("submit", async e => {
   catch(err){ errEl.textContent = friendly(err.message); }
   finally { btn.disabled = false; btn.textContent = "Se connecter"; }
 });
-$("logoutBtn").addEventListener("click", () => { if (confirm("Se déconnecter de ce téléphone ?")) { store.set("mcs_refresh", null); idToken = null; showLogin(); } });
+// Menu « ··· » (29/11/2026, même signe que le menu des panneaux de MCS Studio) : Recherche de cellule, Déconnexion
+function moreClose(){ $("moreMenu").classList.add("hidden"); }
+$("moreBtn").addEventListener("click", e => {
+  e.stopPropagation(); const m = $("moreMenu");
+  if (!m.classList.contains("hidden")) return moreClose();
+  m.style.top = ($("moreBtn").getBoundingClientRect().bottom + 6) + "px"; m.classList.remove("hidden");
+});
+document.addEventListener("click", e => { if (!$("moreMenu").contains(e.target)) moreClose(); });
+$("mOut").addEventListener("click", () => { moreClose(); if (confirm("Se déconnecter de ce téléphone ?")) { store.set("mcs_refresh", null); idToken = null; showLogin(); } });
+$("mCell").addEventListener("click", () => { moreClose(); cellOpen(); });
+
+// ---------- Recherche de cellule (29/11/2026, outil Cell Finder intégré) ----------
+// Tableaux : ceux de MCS Studio (config/cellules, Paramètres › Cellules), copie gardée sur le téléphone pour marcher hors ligne ;
+// à défaut, les tableaux d'origine livrés avec l'appli. Même calcul que le PC (Cells.Search).
+const CELLS_DEFAULT = {TolT:5,TolH:10,Updated:"",Ranges:[
+ {Name:"PzS",Width:198,Thick:[47,65,83,101,119,137,155,174,192],Rows:[[50,280,[7.0,10.2,13.2,16.2,19.4,22.4,25.5,28.6,31.6]],[60,335,[8.5,12.5,16.3,20.1,23.9,27.7,31.5,35.4,39.1]],[80,400,[10.3,15.1,19.8,24.4,29.2,33.8,38.5,43.2,47.8]],[90,460,[12.0,17.6,23.1,28.5,34.1,39.5,45.0,50.6,56.0]],[105,510,[13.4,19.8,26.0,32.0,38.3,44.4,50.6,56.9,63.1]],[115,535,[14.2,20.9,27.5,33.9,40.5,47.0,53.6,60.2,66.6]],[125,570,[15.1,22.4,29.4,36.3,43.4,50.4,57.4,64.5,71.4]],[140,680,[17.7,26.3,34.5,42.7,51.1,59.2,67.5,75.9,84.0]],[155,710,[18.9,27.9,36.5,45.1,53.9,62.5,71.2,80.0,88.6]]].map(r=>({Ah:r[0],H:r[1],Kg:r[2]}))},
+ {Name:"PzB",Width:158,Thick:[47,61,77,93,109,125,141,157,173],Rows:[[23,205,[4.3,5.8,7.4,8.8,10.4,11.9,13.4,15.5,17.0]],[32,265,[5.5,7.6,9.8,11.9,14.1,16.2,18.4,21.1,23.5]],[42,325,[6.9,9.7,12.5,15.2,18.1,20.8,23.6,27.0,29.8]],[55,400,[8.5,11.9,15.4,18.8,22.3,25.3,29.3,33.3,36.7]],[65,455,[9.5,13.4,17.4,21.2,25.2,29.1,33.2,37.7,41.5]],[75,515,[10.7,15.2,19.7,24.0,28.5,32.9,37.5,42.4,46.7]],[85,565,[11.7,16.7,21.8,26.7,31.7,36.7,41.9,47.5,52.3]],[100,605,[12.7,18.1,23.6,29.0,34.5,39.9,45.5,51.5,56.8]],[108,680,[14.1,20.2,26.3,32.3,38.4,44.4,50.7,57.3,63.2]]].map(r=>({Ah:r[0],H:r[1],Kg:r[2]}))}]};
+function cellsData(){ try { const c = JSON.parse(store.get("mcs_cells") || "null"); if (c && c.Ranges && c.Ranges.length) return c; } catch(e){} return CELLS_DEFAULT; }
+async function cellsRefresh(){   // version de MCS Studio, gardée sur le téléphone
+  try { const c = await dbGet("config/cellules"); if (c && c.Ranges && c.Ranges.length) { store.set("mcs_cells", JSON.stringify(c)); if (!$("cellView").classList.contains("hidden")) cellRun(true); } } catch(e){}
+}
+let cellRange = store.get("mcs_cell_range") || "PzS", cellTable = false;
+const n0 = v => num(v, 0), n1 = v => num(v, 1);
+function cellSearch(r, t, h, tolT, tolH){
+  const all = [];
+  r.Rows.forEach(row => r.Thick.forEach((th, k) => { const dT = Math.abs(t - th), dH = Math.abs(h - row.H);
+    all.push({ n: k + 2, row, th, dT, dH, s: Math.max(dT / tolT, dH / tolH), cap: (k + 2) * row.Ah, kg: row.Kg[k] }); }));
+  all.sort((a, b) => a.s - b.s || a.cap - b.cap);
+  return { ok: all.filter(m => m.s <= 1), near: all.slice(0, 3) };
+}
+function cellOpen(){
+  const d = cellsData(), v = $("cellView");
+  if (!d.Ranges.some(r => r.Name === cellRange)) cellRange = d.Ranges[0].Name;
+  v.innerHTML = '<div class="rtop"><button class="back" id="cellBack">‹ Retour</button><h2>Recherche de cellule</h2></div>'
+    + '<div class="scroll"><p class="lead">Mesurez un élément : l\'appli retrouve sa désignation et sa capacité C5.</p>'
+    + '<div class="seg" id="cellSeg"></div>'
+    + '<div class="flds"><div>Épaisseur (mm)<input id="cellT" type="text" inputmode="decimal" autocomplete="off"></div><div>Hauteur (mm)<input id="cellH" type="text" inputmode="decimal" autocomplete="off"></div></div>'
+    + '<div id="cellRes"></div><button class="all" id="cellAll"></button><div id="cellTab"></div></div><div class="foot" id="cellFoot"></div>';
+  v.classList.remove("hidden");
+  $("cellBack").addEventListener("click", () => v.classList.add("hidden"));
+  ["cellT", "cellH"].forEach(id => $(id).addEventListener("input", () => cellRun(false)));
+  $("cellAll").addEventListener("click", () => { cellTable = !cellTable; cellRun(false); });
+  cellRun(true);
+  cellsRefresh();
+}
+function cellRun(rebuildSeg){
+  const d = cellsData(), r = d.Ranges.find(x => x.Name === cellRange) || d.Ranges[0];
+  if (rebuildSeg) {
+    $("cellSeg").innerHTML = d.Ranges.map(x => '<button data-r="' + esc(x.Name) + '"' + (x.Name === r.Name ? ' class="on"' : '') + '>' + esc(x.Name) + (x.Width ? '<span>largeur ' + x.Width + ' mm</span>' : '') + '</button>').join("");
+    $("cellSeg").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { cellRange = b.dataset.r; store.set("mcs_cell_range", cellRange); cellRun(true); }));
+  }
+  const p = s => { const x = parseFloat(String(s).replace(",", ".")); return x > 0 ? x : null; };
+  const t = p($("cellT").value), h = p($("cellH").value);
+  let html = "";
+  if (t && h) {
+    const res = cellSearch(r, t, h, d.TolT, d.TolH), list = res.ok.length ? res.ok.slice(0, 3) : res.near;
+    html = '<div class="msg' + (res.ok.length ? '' : ' warn') + '">' + (res.ok.length === 0 ? 'Rien dans les marges (épaisseur ± ' + n0(d.TolT) + ' mm, hauteur ± ' + n0(d.TolH) + ' mm). Les plus proches :'
+      : res.ok.length === 1 ? 'Une seule correspondance dans les marges :' : 'Plusieurs correspondances : la plus proche en premier.') + '</div>'
+      + list.map((m, i) => '<div class="card' + (i === 0 && res.ok.length ? ' first' : '') + '"><b>' + m.n + ' ' + esc(r.Name) + ' ' + n0(m.cap) + '</b><b class="ah">' + n0(m.cap) + '\u00A0Ah</b>'
+        + '<span class="det">' + m.n + ' plaques × ' + n0(m.row.Ah) + ' Ah · ép. ' + n0(m.th) + ' mm (écart ' + n0(m.dT) + ') · haut. ' + n0(m.row.H) + ' mm (écart ' + n0(m.dH) + ')' + (m.kg > 0 ? ' · ' + n1(m.kg) + ' kg' : '') + '</span></div>').join("");
+  }
+  $("cellRes").innerHTML = html;
+  $("cellAll").textContent = cellTable ? "Masquer le tableau" : "Voir toutes les cellules ›";
+  $("cellTab").innerHTML = !cellTable ? "" : '<table><tr><th>Cellule</th><th>Ah</th><th>Ép.</th><th>H</th><th>kg</th></tr>'
+    + r.Rows.map(row => '<tr class="cls"><td colspan="5">' + n0(row.Ah) + ' Ah par plaque</td></tr>' + r.Thick.map((th, k) => { const n = k + 2;
+        return '<tr><td>' + n + ' ' + esc(r.Name) + ' ' + n0(n * row.Ah) + '</td><td class="ah">' + n0(n * row.Ah) + '</td><td>' + n0(th) + '</td><td>' + n0(row.H) + '</td><td>' + (row.Kg[k] > 0 ? n1(row.Kg[k]) : '–') + '</td></tr>'; }).join("")).join("")
+    + '</table>';
+  const up = d.Updated ? d.Updated.replace(/^(\d\d\/\d\d)\/\d{4} (\d\d:\d\d)$/, "$1 à $2") : "";
+  $("cellFoot").innerHTML = (up ? 'Tableaux du ' + esc(up) : 'Tableaux d\'origine') + ' · disponibles hors ligne<br>Marges ± ' + n0(d.TolT) + ' mm et ± ' + n0(d.TolH) + ' mm, réglées dans MCS Studio';
+}
 // Appli réduite : flux en direct coupé tout de suite (aucune consommation Firebase en arrière-plan), rouvert au retour
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { closeStream(); clearTimeout(esTimer); return; }
@@ -1351,7 +1449,10 @@ $("rapBtn").addEventListener("click", rapOpen);
 // ---------- démarrage ----------
 (async () => {
   if (!store.get("mcs_refresh")) { showLogin(); return; }
-  try { await ensureToken(); showApp(); } catch(e){ showLogin(); }
+  // Hors ligne (29/11/2026) : le compte reste connu ; l'appli s'ouvre quand même (recherche de cellule, « téléphone hors ligne »)
+  try { await ensureToken(); showApp(); } catch(e){ if (e && e.message === "NOLOGIN") showLogin(); else showApp(); }
+  // Copie de l'appli sur le téléphone : elle s'ouvre même sans réseau ; mise à jour dès que le réseau revient
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 </script>
 </body>
