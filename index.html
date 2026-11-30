@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261130192018">
+<meta name="mcs-build" content="20261130194400">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261130192018') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261130194400') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -250,6 +250,12 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #setView .out2{border:0;background:none;padding:0;color:var(--danger);font:600 16px var(--sans);height:40px}
 .login .forgot{display:block;margin:14px 0 0;border:0;background:none;padding:0;color:var(--blue);font:600 15px var(--sans)}
 .login .forgot:disabled{color:var(--muted);font-weight:500}
+#setView .qrow{display:flex;align-items:baseline;gap:6px;height:34px;font-size:15px}
+#setView .qrow span{flex:1;color:var(--muted)}
+#setView .qrow b{font:600 16px var(--sans);color:var(--ink)}#setView .qrow b.hi{color:var(--warn)}
+#setView .qrow i{font-style:normal;color:var(--muted)}
+#setView .qbar{height:4px;border-radius:2px;background:var(--line);margin:0 0 8px;overflow:hidden}
+#setView .qbar div{height:100%;background:var(--blue)}#setView .qbar div.hi{background:var(--warn)}
 #setView .urow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;border:0;background:none;padding:0;text-align:left;font:500 16px var(--sans);color:var(--ink)}
 #setView .urow + .urow{border-top:1px solid var(--line)}
 #setView .urow .um{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -399,8 +405,29 @@ async function dbGet(path){
   const r = await fetch(CFG.db + "/" + path + ".json?auth=" + encodeURIComponent(idToken));
   if (r.status === 401) { idToken = null; throw new Error("Accès refusé"); }
   if (!r.ok) throw new Error("Erreur " + r.status);
-  return r.json();
+  const t = await r.text(); usageAdd(new TextEncoder().encode(t).length + USAGE_HDR);
+  return JSON.parse(t);
 }
+// Consommation Firebase de CE téléphone (30/11/2026) : octets reçus de la base (corps + ≈ en-têtes), total du jour déposé
+// dans conso/<AAAA-MM>/<JJ>/<appareil> toutes les 5 min et quand l'appli passe en arrière-plan. Jour = date UTC (comme le PC).
+const USAGE_HDR = 300;
+function usageDev(){ let d = store.get("mcs_dev"); if (!d) { d = "tel-" + Array.from(crypto.getRandomValues(new Uint8Array(4)), x => x.toString(16).padStart(2, "0")).join(""); store.set("mcs_dev", d); } return d; }
+function usageAdd(n){
+  const day = new Date().toISOString().slice(0, 10);
+  let u = {}; try { u = JSON.parse(store.get("mcs_usage") || "{}"); } catch(e){}
+  if (u.d !== day) u = { d: day, b: 0 };
+  u.b += n; store.set("mcs_usage", JSON.stringify(u));
+}
+let usageSentAt = 0;
+async function usageFlush(force){
+  if (!idToken || (!force && Date.now() - usageSentAt < 300000)) return;
+  let u = {}; try { u = JSON.parse(store.get("mcs_usage") || "{}"); } catch(e){}
+  if (!u.d || !u.b) return;
+  usageSentAt = Date.now();
+  try { await dbPut("conso/" + u.d.slice(0, 7) + "/" + u.d.slice(8) + "/" + usageDev(), u.b); } catch(e){ usageSentAt = 0; }
+}
+setInterval(() => { if (!document.hidden) usageFlush(false); }, 60000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) usageFlush(true); });
 async function dbPut(path, value){
   await ensureToken();
   // print=silent : Firebase ne renvoie pas la donnée écrite (évite un téléchargement facturé, 30/11/2026)
@@ -408,6 +435,7 @@ async function dbPut(path, value){
     method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(value)
   });
   if (!r.ok) throw new Error("Erreur " + r.status);
+  usageAdd(USAGE_HDR);
 }
 
 function friendly(msg){
@@ -443,6 +471,7 @@ async function openStream(){
   try { await ensureToken(); } catch(e){ if (e.message === "NOLOGIN") showLogin(); return; }
   es = new EventSource(CFG.db + "/state.json?auth=" + encodeURIComponent(idToken));
   const onData = (e, merge) => {
+    usageAdd((e.data || "").length + 24);
     let d; try { d = JSON.parse(e.data); } catch(x){ return; }
     applyAt(d.path, d.data, merge); noteRx(); scheduleRender();
   };
@@ -526,6 +555,7 @@ const NOTIF_KINDS = [
   ["pause", "Une pause dure plus de 10 min", true],
   ["hot", "Une batterie dépasse la température d'alerte", true],
   ["silent", "Une machine ne donne plus de mesures", false],
+  ["quota", "Firebase dépasse 80 % du quota du jour", true],   // administrateur seulement
 ];
 // Clé publique de MCS Studio pour les notifications (la même que WebPush.PublicKey du logiciel, vérifiée par les tests)
 const PUSH_KEY = "BIWx_1R3mlxPLSkzIJOLDhRcSF--7DzxvWlqRUtqWvJ3xVMV9rgEjUx2IN-r6-oJP98xDuTWWXckYwyqad_F2wE";
@@ -570,7 +600,7 @@ async function pushOff(){   // déconnexion : ce téléphone ne reçoit plus rie
   store.set("mcs_notif_on", null); store.set("mcs_push_id", null);
 }
 let notifMsg = "";
-function notifPrefs(){ let p = {}; try { p = JSON.parse(store.get("mcs_notif_prefs") || "{}"); } catch(e){} NOTIF_KINDS.forEach(([k,, d]) => { if (typeof p[k] !== "boolean") p[k] = d; }); return p; }
+function notifPrefs(){ let p = {}; try { p = JSON.parse(store.get("mcs_notif_prefs") || "{}"); } catch(e){} NOTIF_KINDS.forEach(([k,, d]) => { if (typeof p[k] !== "boolean") p[k] = d; }); if (!isAdmin()) p.quota = false; return p; }
 function notifOn(){ return store.get("mcs_notif_on") === "1"; }
 const CHK = '<span class="c"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1F2A37" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></span>';
 function setOpen(){ notifMsg = ""; $("setView").classList.remove("hidden"); setDraw(); }
@@ -582,13 +612,13 @@ function setDraw(){
     + '<div class="row"><b>Sur ce téléphone</b>' + (on ? '<span class="nstate">Activées</span>' : '<button class="btn pri" id="notifOn">Activer</button>') + '</div>'
     + '<p class="note">' + (notifMsg ? esc(notifMsg) : 'Envoyées par MCS Studio : le PC de l\'atelier doit rester allumé, logiciel ouvert.') + '</p>'
     + '<div class="lbl">Me prévenir quand :</div>'
-    + NOTIF_KINDS.map(([k, t]) => '<button class="chk' + (p[k] ? ' on' : '') + (on ? '' : ' off') + '" data-k="' + k + '">' + CHK + '<span>' + (k === "hot" ? "Une batterie dépasse " + n0(hot) + " °C" : t) + '</span></button>').join("")
+    + NOTIF_KINDS.filter(([k]) => k !== "quota" || isAdmin()).map(([k, t]) => '<button class="chk' + (p[k] ? ' on' : '') + (on ? '' : ' off') + '" data-k="' + k + '">' + CHK + '<span>' + (k === "hot" ? "Une batterie dépasse " + n0(hot) + " °C" : t) + '</span></button>').join("")
     + (on ? '<button class="test" id="notifTest">Envoyer une notification de test ›</button>' : '')
     + '</div>'
     + '<h3>Compte</h3><div class="box"><div class="kv"><span>Connecté</span>' + esc(mail || "—") + '</div>'
     + '<div class="kv"><span>Rôle</span>' + (isAdmin() ? "Administrateur" : "Utilisateur") + '</div>'
     + '<button class="out2" id="setOut">Déconnexion</button></div>'
-    + (isAdmin() ? usersBox() : '')
+    + (isAdmin() ? usersBox() + consoBox() : '')
     + '<h3>À propos</h3><div class="box"><div class="kv"><span>Version de l\'appli</span>' + esc((document.querySelector('meta[name="mcs-build"]') || {}).content || "—") + '</div></div>'
     + '</div>';
   $("setBack").addEventListener("click", () => v.classList.add("hidden"));
@@ -619,6 +649,23 @@ async function sendPassMail(email){
   const r = await fetch(CFG.idt + "/v1/accounts:sendOobCode?key=" + CFG.apiKey, { method: "POST", headers: { "Content-Type": "application/json", "X-Firebase-Locale": "fr" }, body: JSON.stringify({ requestType: "PASSWORD_RESET", email }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error && j.error.message || "Envoi du mail impossible"); }
 }
+// ---------- Consommation Firebase (30/11/2026, administrateur) ----------
+// conso/<AAAA-MM>/<JJ>/<appareil> = octets téléchargés depuis la base ce jour-là (PC et chaque téléphone comptent les leurs).
+// Quota gratuit (offre Spark) : 360 Mo/jour, 10 Go/mois. Estimation : la console Firebase fait foi.
+const Q_DAY = 360e6, Q_MONTH = 10e9;
+let conso = null;
+function consoLoad(){ usageFlush(true); dbGet("conso/" + new Date().toISOString().slice(0, 7)).then(c => { conso = c || {}; if (!$("setView").classList.contains("hidden")) setDraw(); }).catch(() => {}); }
+const fmtBytes = b => b >= 1e9 ? (b / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " Go" : Math.round(b / 1e6).toLocaleString("fr-FR") + " Mo";
+function consoBox(){
+  if (!conso) consoLoad();
+  const now = new Date(), day = now.toISOString().slice(0, 10), month = day.slice(0, 7);
+  const sum = o => Object.values(o || {}).reduce((a, v) => a + (+v || 0), 0);
+  const d = sum((conso || {})[day.slice(8)]), m = Object.values(conso || {}).reduce((a, v) => a + sum(v), 0);
+  const row = (t, v, q) => { const r = Math.min(1, v / q); return '<div class="qrow"><span>' + t + '</span><b' + (r >= .8 ? ' class="hi"' : '') + '>' + (conso ? fmtBytes(v) : "—") + '</b><i>/ ' + fmtBytes(q) + '</i></div><div class="qbar"><div style="width:' + (r * 100).toFixed(1) + '%"' + (r >= .8 ? ' class="hi"' : '') + '></div></div>'; };
+  return '<h3>Firebase</h3><div class="box">' + row("Aujourd'hui", d, Q_DAY) + row("Ce mois", m, Q_MONTH)
+    + '<p class="note">Téléchargements estimés (PC et téléphones). Quota gratuit.</p></div>';
+}
+
 // ---------- Utilisateurs (30/11/2026, administrateur) ----------
 let users = null, userForm = false, userMsg = "";
 const ROLE_TXT = { admin: "Administrateur", user: "Utilisateur", off: "Sans accès" };
