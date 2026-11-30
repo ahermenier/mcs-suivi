@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261130200347">
+<meta name="mcs-build" content="20261130213137">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261130200347') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261130213137') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -1546,7 +1546,7 @@ function rapListBody(){
     const d = new Date(rapEnd(r)), mk = d.getFullYear() + "-" + d.getMonth();
     if (mk !== mon) { mon = mk; h += '<div class="rmon">'+MOIS[d.getMonth()]+' '+d.getFullYear()+'</div>'; }
     h += '<div class="ritem" data-id="'+esc(r.id)+'"><div class="d"><b>'+d.getDate()+'</b>'+MOISC[d.getMonth()]+'</div>'
-      + '<div class="w"><b>'+esc([r.ma, r.pa].filter(Boolean).join(" ") || r.f.replace(/\.csv$/i, ""))+(r.sim ? '<span class="rsim">SIM</span>' : '')+'</b><span>'+esc([r.ot ? "OT " + r.ot : null, r.mc].filter(Boolean).join(" · "))+'</span></div>'
+      + '<div class="w"><b>'+esc(rapLabel(r))+(r.sim ? '<span class="rsim">SIM</span>' : '')+'</b><span>'+esc([r.ot ? "OT " + r.ot : null, r.mc].filter(Boolean).join(" · "))+'</span></div>'
       + rapRowRight(r) + chev + '</div>';
   });
   if (rows.length > 400) h += '<div class="rnote">… '+(rows.length - 400)+' de plus : précisez la recherche.</div>';
@@ -1586,7 +1586,7 @@ function askDelete(id){
   modalCtx = { key: null, act: "del", id };
   $("mList").classList.add("hidden"); $("mGo").className = "go"; $("mGo").disabled = false;
   $("mTitle").textContent = "Supprimer ce rapport ?";
-  $("mText").textContent = ([r.ma, r.pa].filter(Boolean).join(" ") || r.f.replace(/\.csv$/i, "")) + (r.ot ? " · OT " + r.ot : "")
+  $("mText").textContent = rapLabel(r) + (r.ot ? " · OT " + r.ot : "")
     + " · " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear()
     + ". Il sera supprimé du PC de l'atelier (Corbeille de Windows) et de l'appli.";
   $("mGo").textContent = "Supprimer";
@@ -1612,6 +1612,14 @@ async function doDelete(id){
   try { const c = await dbGet("delreq"); if (c && c.at === at && !c.result) await dbPut("delreq", { ...c, result: "annulé : pas de réponse de MCS Studio", done: Date.now() }); } catch(e){}
   rapNote("⚠ Pas de réponse du PC de l'atelier : suppression annulée. Vérifiez que le PC est allumé et MCS Studio ouvert.");
 }
+// Repère d'un rapport (30/11/2026) : calculé par MCS Studio (« lb » : « Crown 20298 », « Batterie Crown », « Batterie inconnue »…) ;
+// rapports mis en ligne avant : marque et parc, sinon le nom du journal (n° de série d'une machine → « Batterie inconnue »)
+function rapLabel(r){
+  if (r.lb) return r.lb;
+  const mp = [r.ma, r.pa].filter(Boolean).join(" "); if (mp) return mp;
+  const f = String(r.f || "").replace(/\.csv$/i, "");
+  return /_(MCS-?F?\d{6,}|Recepteur-\d+)(_\d+)?$/i.test(f) ? "Batterie inconnue" : f;
+}
 function rapRefreshList(){ const b = $("rapBody"); if (!b) return rapDraw(); b.innerHTML = rapListBody(); rapBindItems($("rapView")); }
 function rapBatt(){
   const one = (rapIdx || []).find(r => r.id === rapParc) || {};
@@ -1621,7 +1629,7 @@ function rapBatt(){
   const last = withPc[withPc.length - 1], prev = withPc[withPc.length - 2];
   const dd = d => { const x = new Date(d || 0); return String(x.getDate()).padStart(2, "0") + "/" + String(x.getMonth() + 1).padStart(2, "0"); };
   let h = '<div class="rtop"><button class="back" data-r="list">‹ Rapports</button><h2>Batterie</h2></div><div class="rlist">'
-    + '<div class="bhead"><b>'+esc([one.ma, one.pa].filter(Boolean).join(" ") || one.f)+'</b><span>'+esc([one.bt, pas.length + ' passage' + (pas.length > 1 ? 's' : '')].filter(Boolean).join(" · "))+'</span></div>';
+    + '<div class="bhead"><b>'+esc(rapLabel(one))+'</b><span>'+esc([one.bt, pas.length + ' passage' + (pas.length > 1 ? 's' : '')].filter(Boolean).join(" · "))+'</span></div>';
   if (withPc.length) {
     h += '<div class="bars"><div class="th" style="bottom:80%"><i>seuil 80 %</i></div>'+withPc.map(r => '<div class="b'+(r === last ? ' cur' : '')+'" style="height:'+Math.max(2, Math.min(100, r.pc))+'%"><span>'+r.pc+' %</span></div>').join("")+'</div>'
       + '<div class="blab">'+withPc.map(r => '<span>'+dd(r.d)+(withPc.length <= 3 ? '/'+new Date(r.d || 0).getFullYear() : withPc.length <= 4 ? '/'+String(new Date(r.d || 0).getFullYear()).slice(2) : '')+'</span>').join("")+'</div>';
