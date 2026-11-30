@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261130083319">
+<meta name="mcs-build" content="20261130152546">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261130083319') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261130152546') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -248,6 +248,18 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 #setView .chk.off{color:#9AA1AB}#setView .chk.off .c{border-color:#B9BFC8}#setView .chk.off .c svg path{stroke:#9AA1AB}
 #setView .test{margin-top:12px;border:0;background:none;padding:0;color:var(--blue);font:600 15px var(--sans)}
 #setView .out2{border:0;background:none;padding:0;color:var(--danger);font:600 16px var(--sans);height:40px}
+.login .forgot{display:block;margin:14px 0 0;border:0;background:none;padding:0;color:var(--blue);font:600 15px var(--sans)}
+.login .forgot:disabled{color:var(--muted);font-weight:500}
+#setView .urow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;border:0;background:none;padding:0;text-align:left;font:500 16px var(--sans);color:var(--ink)}
+#setView .urow + .urow{border-top:1px solid var(--line)}
+#setView .urow .um{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setView .urow .ur{flex:none;font-size:15px;color:var(--muted)}
+#setView .urow:disabled{opacity:1}
+#setView .urow.off .um{color:#9AA1AB}
+#setView .uform{border-top:1px solid var(--line);margin-top:2px;padding-top:4px}
+#setView .uform label{display:block;font:400 14px var(--sans);letter-spacing:0;text-transform:none;color:var(--muted);margin:10px 0 4px}
+#setView .uform input{width:100%;box-sizing:border-box;height:42px;border:1px solid var(--rule);border-radius:4px;padding:0 10px;font:500 16px var(--sans);color:var(--ink);background:#fff}
+#setView .ubtns{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 #setView .kv{display:flex;justify-content:space-between;gap:12px;font-size:15px;min-height:30px;align-items:center}#setView .kv span{color:var(--muted)}
 #cellView{position:fixed;inset:0;background:#fff;z-index:16;display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 12px calc(8px + env(safe-area-inset-bottom));overflow:hidden}
 #cellView .lead{font-size:14px;color:var(--muted);margin:0 0 12px}
@@ -283,7 +295,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 
 <section id="loginView" class="login hidden">
   <h1>MCS Suivi</h1>
-  <p>Connexion une seule fois sur ce téléphone, avec le compte créé dans Firebase.</p>
+  <p>Connexion une seule fois sur ce téléphone.</p>
   <form id="loginForm" method="post" action="#">
     <label for="email">Adresse mail</label>
     <input id="email" name="username" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required>
@@ -291,6 +303,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
     <input id="pass" name="password" type="password" autocomplete="current-password" required>
     <button class="primary" type="submit" id="loginBtn">Se connecter</button>
     <div class="err" id="loginErr"></div>
+    <button type="button" class="forgot" id="forgotBtn">Mot de passe oublié ›</button>
   </form>
 </section>
 
@@ -352,6 +365,18 @@ async function signIn(email, password){
   store.set("mcs_email", email);
 }
 // Adresse du compte connecté : gardée à la connexion, sinon lue dans le jeton (téléphones déjà connectés)
+// Comptes (30/11/2026) : comptes/<uid> = { mail, role: "admin" | "user" | "off", at }. « user » = tout sauf supprimer un
+// rapport ; « off » = accès retiré (gardé pour pouvoir le rendre). Les règles Firebase appliquent la même chose côté serveur.
+let myRole = null;
+function accountUid(){ try { const j = JSON.parse(atob((idToken || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return j.user_id || j.sub || ""; } catch(e){ return ""; } }
+const isAdmin = () => myRole === "admin";
+async function loadRole(){
+  await ensureToken();
+  const me = await dbGet("comptes/" + accountUid());
+  if (me && me.role) { myRole = me.role; return; }
+  // Aucun compte enregistré : installation d'avant les comptes, le PC inscrit le sien comme administrateur à son prochain passage
+  try { myRole = (await dbGet("comptes")) ? "off" : "admin"; } catch(e){ myRole = "off"; }   // lecture refusée par les règles : compte inconnu
+}
 function accountEmail(){
   const m = store.get("mcs_email"); if (m) return m;
   try { return JSON.parse(atob((idToken || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch(e){ return ""; }
@@ -385,6 +410,10 @@ async function dbPut(path, value){
 }
 
 function friendly(msg){
+  if (/EMAIL_EXISTS/.test(msg)) return "Cette adresse a déjà un compte.";
+  if (/INVALID_EMAIL/.test(msg)) return "Adresse mail incorrecte.";
+  if (/WEAK_PASSWORD/.test(msg)) return "Mot de passe trop court (6 caractères au moins).";
+  if (/NOACCESS/.test(msg)) return "Ce compte n'a pas accès à l'atelier.";
   if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(msg)) return "Adresse ou mot de passe incorrect.";
   if (/TOO_MANY_ATTEMPTS/.test(msg)) return "Trop d'essais. Réessayez dans quelques minutes.";
   if (/Failed to fetch|NetworkError|Load failed/.test(msg)) return "Pas de connexion Internet.";
@@ -398,6 +427,7 @@ function showLogin(){
   if (loginFormHome && !loginFormEl.isConnected) { loginFormEl.querySelector("#pass").value = ""; loginFormHome.appendChild(loginFormEl); }
   $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden"); clearInterval(timer); timer = null; closeStream(); }
 function showApp(){
+  if (!myRole) loadRole().then(() => { if (myRole !== "admin" && myRole !== "user") { store.set("mcs_refresh", null); idToken = null; showLogin(); $("loginErr").textContent = friendly("NOACCESS"); } else if (rapIdx) rapRefreshList(); }).catch(() => {});
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
   refresh(); loadHist(); openStream(); cellsRefresh();
   // Filet de sécurité : relecture complète toutes les 30 s, graphes toutes les 60 s ; l'affichage vit surtout du flux en direct
@@ -456,6 +486,8 @@ $("loginForm").addEventListener("submit", async e => {
   errEl.textContent = ""; btn.disabled = true; btn.textContent = "Connexion…";
   try {
     await signIn($("email").value.trim(), $("pass").value);
+    await loadRole();
+    if (myRole !== "admin" && myRole !== "user") { store.set("mcs_refresh", null); idToken = null; throw new Error("NOACCESS"); }
     // Trousseau iOS : Safari propose d'enregistrer quand le formulaire disparaît
     // après une connexion réussie, avec les champs encore remplis. On le retire
     // du DOM, puis on le remet vidé plus tard.
@@ -466,6 +498,12 @@ $("loginForm").addEventListener("submit", async e => {
   }
   catch(err){ errEl.textContent = friendly(err.message); }
   finally { btn.disabled = false; btn.textContent = "Se connecter"; }
+});
+$("forgotBtn").addEventListener("click", async () => {
+  const m = $("email").value.trim(), errEl = $("loginErr");
+  if (!m) { errEl.textContent = "Saisissez d'abord votre adresse mail."; $("email").focus(); return; }
+  try { await sendPassMail(m); errEl.textContent = ""; $("forgotBtn").textContent = "Mail envoyé à " + m + "."; $("forgotBtn").disabled = true; }
+  catch(e){ errEl.textContent = friendly(e.message); }
 });
 // Menu « ··· » (29/11/2026, même signe que le menu des panneaux de MCS Studio) : Recherche de cellule, Déconnexion
 function moreClose(){ $("moreMenu").classList.add("hidden"); }
@@ -547,7 +585,9 @@ function setDraw(){
     + (on ? '<button class="test" id="notifTest">Envoyer une notification de test ›</button>' : '')
     + '</div>'
     + '<h3>Compte</h3><div class="box"><div class="kv"><span>Connecté</span>' + esc(mail || "—") + '</div>'
+    + '<div class="kv"><span>Rôle</span>' + (isAdmin() ? "Administrateur" : "Utilisateur") + '</div>'
     + '<button class="out2" id="setOut">Déconnexion</button></div>'
+    + (isAdmin() ? usersBox() : '')
     + '<h3>À propos</h3><div class="box"><div class="kv"><span>Version de l\'appli</span>' + esc((document.querySelector('meta[name="mcs-build"]') || {}).content || "—") + '</div></div>'
     + '</div>';
   $("setBack").addEventListener("click", () => v.classList.add("hidden"));
@@ -569,7 +609,67 @@ function setDraw(){
       setTimeout(async () => { try { if (await dbGet("push/test/" + id)) { notifMsg = "Le PC n'a pas répondu : MCS Studio est-il ouvert, et le suivi téléphone activé ?"; if (!$("setView").classList.contains("hidden")) setDraw(); } } catch(e){} }, 25000);
     } catch(e){ notifMsg = friendly(e.message); setDraw(); }
   });
+  if (isAdmin()) usersBind(v);
   $("setOut").addEventListener("click", async () => { if (confirm("Se déconnecter de ce téléphone ?")) { await pushOff(); store.set("mcs_refresh", null); idToken = null; v.classList.add("hidden"); showLogin(); } });
+}
+
+// Mail Firebase « choisir un mot de passe » : invitation d'un utilisateur, et « Mot de passe oublié » à la connexion
+async function sendPassMail(email){
+  const r = await fetch(CFG.idt + "/v1/accounts:sendOobCode?key=" + CFG.apiKey, { method: "POST", headers: { "Content-Type": "application/json", "X-Firebase-Locale": "fr" }, body: JSON.stringify({ requestType: "PASSWORD_RESET", email }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error && j.error.message || "Envoi du mail impossible"); }
+}
+// ---------- Utilisateurs (30/11/2026, administrateur) ----------
+let users = null, userForm = false, userMsg = "";
+const ROLE_TXT = { admin: "Administrateur", user: "Utilisateur", off: "Sans accès" };
+function usersLoad(){ dbGet("comptes").then(c => { users = c || {}; if (!$("setView").classList.contains("hidden")) setDraw(); }).catch(() => {}); }
+function usersBox(){
+  if (!users) usersLoad();
+  const me = accountUid();
+  const list = Object.entries(users || {}).filter(([u, c]) => u !== me && c && c.mail).sort((a, b) => a[1].mail.localeCompare(b[1].mail));
+  let h = '<h3>Utilisateurs</h3><div class="box">';
+  h += list.map(([u, c]) => '<button class="urow' + (c.role === "off" ? ' off' : '') + '" data-u="' + esc(u) + '"' + (c.role === "admin" ? ' disabled' : '') + '><span class="um">' + esc(c.mail) + '</span><span class="ur">' + (ROLE_TXT[c.role] || "—") + '</span></button>').join("");
+  if (!list.length && users) h += '<p class="note" style="margin:0 0 4px">Aucun autre compte.</p>';
+  if (userForm) h += '<form class="uform" id="uForm" autocomplete="off"><label for="uMail">Adresse mail</label><input id="uMail" type="email" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email" required>'
+    + '<div class="ubtns"><button type="button" class="btn" id="uCancel">Annuler</button><button type="submit" class="btn pri" id="uGo">Inviter</button></div></form>';
+  else h += '<button class="test" id="uAdd">Ajouter un utilisateur ›</button>';
+  if (userMsg) h += '<p class="note">' + esc(userMsg) + '</p>';
+  return h + '<p class="note">' + (userForm ? 'Il reçoit un mail pour choisir son mot de passe.' : 'Un utilisateur voit tout mais ne peut pas supprimer de rapport.') + '</p></div>';
+}
+function usersBind(v){
+  if ($("uAdd")) $("uAdd").addEventListener("click", () => { userForm = true; userMsg = ""; setDraw(); setTimeout(() => $("uMail") && $("uMail").focus(), 50); });
+  if ($("uCancel")) $("uCancel").addEventListener("click", () => { userForm = false; userMsg = ""; setDraw(); });
+  if ($("uForm")) $("uForm").addEventListener("submit", async e => {
+    e.preventDefault(); const b = $("uGo"); b.disabled = true; b.textContent = "Envoi…";
+    const mail = $("uMail").value.trim();
+    // Mot de passe provisoire tiré au hasard, jamais affiché ni gardé : l'utilisateur choisit le sien depuis le mail (lien Firebase)
+    const pass = Array.from(crypto.getRandomValues(new Uint8Array(24)), x => x.toString(16).padStart(2, "0")).join("");
+    try {
+      // Compte Firebase créé sans toucher à la connexion de ce téléphone (jetons du nouveau compte jetés)
+      const r = await fetch(CFG.idt + "/v1/accounts:signUp?key=" + CFG.apiKey, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: mail, password: pass, returnSecureToken: false }) });
+      const j = await r.json(); if (!r.ok || !j.localId) throw new Error(j.error && j.error.message || "Création refusée");
+      const c = { mail, role: "user", at: Date.now() };
+      await dbPut("comptes/" + j.localId, c);
+      users = { ...(users || {}), [j.localId]: c }; userForm = false;
+      await sendPassMail(mail);
+      userMsg = "Invitation envoyée à " + mail + ".";
+    } catch(err){ userMsg = friendly(err.message); }
+    setDraw();
+  });
+  v.querySelectorAll(".urow[data-u]").forEach(b => b.addEventListener("click", () => {
+    const u = b.dataset.u, c = (users || {})[u]; if (!c || c.role === "admin") return;
+    const back = c.role === "off";
+    modalCtx = { key: null, act: "user", uid: u, role: back ? "user" : "off" };
+    $("mList").classList.add("hidden"); $("mGo").className = back ? "go neutral" : "go"; $("mGo").disabled = false;
+    $("mTitle").textContent = back ? "Rendre l'accès ?" : "Retirer l'accès ?";
+    $("mText").textContent = c.mail + (back ? " pourra de nouveau suivre l'atelier." : " ne pourra plus ouvrir l'appli.");
+    $("mGo").textContent = back ? "Rendre l'accès" : "Retirer";
+    $("modal").classList.remove("hidden");
+  }));
+}
+async function userSetRole(u, role){
+  try { const c = { ...(users[u] || {}), role }; await dbPut("comptes/" + u, c); users[u] = c; userMsg = ""; }
+  catch(e){ userMsg = friendly(e.message); }
+  setDraw();
 }
 
 // ---------- Recherche de cellule (29/11/2026, outil Cell Finder intégré) ----------
@@ -1295,6 +1395,7 @@ $("mGo").addEventListener("click", async () => {
   if (act === "mail") { sendMail(key, modalCtx.file); return; }
   if (act === "share") { doShare(); return; }
   if (act === "del") { doDelete(modalCtx.id); return; }
+  if (act === "user") { userSetRole(modalCtx.uid, modalCtx.role); return; }
   const at = pcNow(key);
   const mm = machines[key];   // pause du réveil : l'ordre annule l'Auto prévu, rien n'est envoyé à la machine
   chainCancel[key] = !!(mm && mm.chain && mm.chain.phase === "pause" && !(mm.running || mm.paused));
@@ -1405,7 +1506,9 @@ function rapListBody(){
 function rapBindItems(v){
   v.querySelectorAll(".ritem[data-id]").forEach(b => {
     b.addEventListener("click", e => { if (rapHeld) { e.preventDefault(); rapHeld = false; return; } rapShow(b.dataset.id); });
-    // Appui long (0,55 s sans bouger) : bulle « Supprimer » ; le doigt qui glisse (défilement) annule
+    // Appui long (0,55 s sans bouger) : bulle « Supprimer » ; le doigt qui glisse (défilement) annule. Administrateur seulement.
+    b.addEventListener("contextmenu", e => e.preventDefault());
+    if (!isAdmin()) return;
     b.addEventListener("touchstart", e => {
       const t = e.touches[0]; b._x0 = t.clientX; b._y0 = t.clientY;
       clearTimeout(rapHoldT);
@@ -1413,7 +1516,6 @@ function rapBindItems(v){
     }, { passive: true });
     b.addEventListener("touchmove", e => { const u = e.touches[0]; if (Math.hypot(u.clientX - b._x0, u.clientY - b._y0) > 10) clearTimeout(rapHoldT); }, { passive: true });
     b.addEventListener("touchend", () => clearTimeout(rapHoldT), { passive: true });
-    b.addEventListener("contextmenu", e => e.preventDefault());
   });
 }
 let rapQT = null, rapHoldT = null, rapHeld = false, rapPopId = null;
@@ -1429,6 +1531,7 @@ document.addEventListener("touchstart", e => { if (!$("rapPop").classList.contai
 $("rapPopDel").addEventListener("click", () => { const id = rapPopId; rapPopHide(); rapHeld = false; if (id) askDelete(id); });
 // Confirmation, comme pour Arrêter un cycle ; c'est le PC qui supprime (Corbeille de Windows + copie en ligne)
 function askDelete(id){
+  if (!isAdmin()) return;
   const r = (rapIdx || []).find(x => x.id === id); if (!r) return;
   const d = new Date(rapEnd(r));
   modalCtx = { key: null, act: "del", id };
@@ -1444,7 +1547,7 @@ async function doDelete(id){
   const r = (rapIdx || []).find(x => x.id === id); if (!r) return;
   const key = Object.keys(machines)[0], at = pcNow(key);
   rapNote("Demande envoyée au PC de l'atelier…");
-  try { await dbPut("delreq", { at, file: r.f, sim: !!r.sim }); }
+  try { await dbPut("delreq", { at, file: r.f, sim: !!r.sim, uid: accountUid() }); }
   catch(e){ rapNote("⚠ Suppression impossible : " + friendly(e.message)); return; }
   for (let n = 0; n < 20; n++) {
     await new Promise(ok => setTimeout(ok, 1500));
