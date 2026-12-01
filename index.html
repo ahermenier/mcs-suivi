@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201134057">
+<meta name="mcs-build" content="20261201140205">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -28,7 +28,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201134057') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201140205') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -315,11 +315,10 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
   /* colonne de gauche : mesures en lignes, étapes en liste */
   #list .card>.row{margin-top:4px}
   #list .band{grid-template-columns:1fr;margin-top:14px;border-bottom:0}
-  #list .band>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 0;border-left:0;border-bottom:1px solid var(--line)}
-  #list .band>div{text-align:left}
-  #list .band .l{font-size:12.5px;grid-column:1;grid-row:1}
-  #list .band .c{grid-column:1;grid-row:1;align-self:center;font-size:13px;margin:0}
-  #list .band .v{grid-column:2;grid-row:1 / span 2;font-size:34px}
+  /* 01/12/2026 : valeur à gauche, consigne (ou nom du résultat) à droite, sur une seule ligne centrée */
+  #list .band>div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px;padding:8px 0;border-left:0;border-bottom:1px solid var(--line);text-align:left}
+  #list .band .v{grid-column:1;grid-row:1;font-size:34px}
+  #list .band .c{grid-column:2;grid-row:1;text-align:right;font-size:13px;margin:0}
   #list .steps{grid-auto-flow:row;grid-template-columns:1fr;grid-auto-columns:auto;margin-top:18px;border-top:0}
   #list .step{border-left:0;border-bottom:1px solid var(--line)}
   #list .step .box{text-align:left;display:flex;align-items:center;gap:14px;padding:7px 10px 4px;font-size:13px;border-radius:4px}
@@ -339,10 +338,11 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 }
 
 .dsteps{margin-top:12px;border-top:1px solid var(--line)}
-.dsr{display:grid;grid-template-columns:22px 110px 1fr;align-items:baseline;column-gap:8px;padding:6px 10px 3px;font-size:14px;border-bottom:1px solid var(--line)}
+.dsr{display:grid;grid-template-columns:22px 110px 1fr 140px;align-items:center;column-gap:8px;padding:5px 10px;font-size:14px;border-bottom:1px solid var(--line)}
 .dsr b{font-weight:600;color:var(--ink)}.dsr .k{font-weight:600}.dsr .t{color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dsr.next{color:var(--muted)}.dsr.next .k{opacity:.7}.dsr.next .t,.dsr.next b{color:var(--muted)}.dsr.now{background:#F3F6FA}
-.dsr i{grid-column:1 / -1;height:3px;background:#E3E6EA;border-radius:2px;margin-top:5px;overflow:hidden}.dsr i u{display:block;height:100%;background:var(--ok)}
+/* 01/12/2026 : une ligne par étape, barre d'avancement à droite (étapes faites et en cours seulement) */
+.dsr i{height:4px;background:#E3E6EA;border-radius:2px;overflow:hidden}.dsr i u{display:block;height:100%;background:var(--ok)}.dsr.next i{visibility:hidden}
 .dsec{font:600 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:26px 0 8px}
 .drap{border-top:1px solid var(--rule)}
 .drr{display:grid;grid-template-columns:170px 1fr 120px 200px;align-items:center;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;font:400 15px var(--sans);color:var(--ink);text-align:left;cursor:pointer}
