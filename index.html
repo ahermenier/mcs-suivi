@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201105217">
+<meta name="mcs-build" content="20261201111321">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -26,7 +26,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201105217') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201111321') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -1948,7 +1948,8 @@ async function openPdf(id){
   $("pdfHist").textContent = "Historique de la batterie · " + n + " passages ›";
   $("pdfHist").classList.toggle("hidden", n < 2);
   pdfName = r.f.replace(/\.csv$/i, ".pdf");
-  $("pdfTitle").textContent = [r.ma, r.pa].filter(Boolean).join(" ") || pdfName;
+  $("pdfTitle").textContent = rapLabel(r);
+  pdfShareIcon();
   $("pdfPages").innerHTML = '<div class="rload" style="margin-top:25vh">Chargement du rapport…</div>';
   $("pdfView").classList.remove("hidden");
   try {
@@ -2026,8 +2027,14 @@ addEventListener("keydown", e => {
 $("pdfBack").addEventListener("click", () => { $("pdfView").classList.add("hidden"); $("pdfPages").innerHTML = ""; pdfDoc = null; ++pdfRenderSeq; $("rapToast").classList.add("hidden"); });
 $("pdfMail").addEventListener("click", () => { if (pdfId) rapMail(pdfId); });
 $("pdfHist").addEventListener("click", () => { const id = pdfId; $("pdfView").classList.add("hidden"); $("pdfPages").innerHTML = ""; if (id) rapOpenFiche(id); });
+// Ordinateur (01/12/2026) : le bouton de partage devient « Télécharger » (le PDF va dans Téléchargements, sous son nom)
+const ICON_SHARE = $("pdfShare").innerHTML;
+const ICON_DL = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/></svg>';
+function pdfShareIcon(){ const b = $("pdfShare"), dl = !onPhone(); b.innerHTML = dl ? ICON_DL : ICON_SHARE; b.setAttribute("aria-label", dl ? "Télécharger le rapport" : "Partager"); b.title = dl ? "Télécharger le rapport (PDF)" : ""; }
+function pdfDownload(){ const a = document.createElement("a"); a.href = URL.createObjectURL(pdfBlob); a.download = pdfName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
 $("pdfShare").addEventListener("click", async () => {
   if (!pdfBlob) return;
+  if (!onPhone()) { pdfDownload(); return; }
   const file = new File([pdfBlob], pdfName, { type: "application/pdf" });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: pdfName }); return; } } catch(e){ if (e.name === "AbortError") return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(pdfBlob); a.download = pdfName; a.click();
