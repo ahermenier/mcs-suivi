@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201072050">
+<meta name="mcs-build" content="20261201072438">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201072050') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201072438') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -469,7 +469,9 @@ let tick = 0, es = null, esSim = null, esTimer = null, hists = {}, renderPending
 // 30/11/2026 : la simulation a ses propres nœuds (simState, simHist), lus par les seuls comptes admin ; un compte
 // utilisateur ne voit rien de la simulation (machines, rapports, notifications)
 let realM = {}, simM = {};
-function mergeMachines(){ machines = Object.assign({}, realM, isAdmin() ? simM : {}); if (demoOn && isAdmin()) machines[DEMO] = demoMachine(); }
+// Compte utilisateur : une entrée de simulation laissée dans state/ par un PC d'avant le 01/12/2026 n'est jamais affichée
+const notSim = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !k.startsWith("SIM") && !(v && v.sim)));
+function mergeMachines(){ machines = Object.assign({}, isAdmin() ? realM : notSim(realM), isAdmin() ? simM : {}); if (demoOn && isAdmin()) machines[DEMO] = demoMachine(); }
 // Simulation sur le téléphone (01/12/2026, admin seulement) : une machine « MCS Démo » en cycle, calculée ici même,
 // pour voir et montrer la page d'un cycle en cours sans PC ni machine. Rien n'est lu ni écrit dans Firebase ;
 // « Arrêter » n'envoie rien. Modèle : état réel du simulateur de MCS Studio (Programme Auto, étape 2/6, 16 h de cycle).
@@ -543,7 +545,7 @@ function idleFlush(){ idleTimer = null; if (fingerBusy()) { idleTimer = setTimeo
 document.addEventListener("touchstart", () => { fingerDown = true; }, { capture: true, passive: true });
 ["touchend", "touchcancel"].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) { fingerDown = false; fingerUp = Date.now(); } }, { capture: true, passive: true }));
 function scheduleRender(){ if (touching) { renderWaiting = true; return; } if (fingerBusy()) { whenIdle("render", scheduleRender); return; } if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); }
-async function loadHist(){ try { const [h, sh] = await Promise.all([dbGet("hist"), isAdmin() ? dbGet("simHist") : null]); hists = Object.assign({}, h || {}, sh || {}); if (demoOn) hists[DEMO] = { cycle: "demo", pts: DEMO_TPL.pts }; scheduleRender(); } catch(e){} }
+async function loadHist(){ try { const [h, sh] = await Promise.all([dbGet("hist"), isAdmin() ? dbGet("simHist") : null]); hists = Object.assign({}, isAdmin() ? h || {} : notSim(h), sh || {}); if (demoOn) hists[DEMO] = { cycle: "demo", pts: DEMO_TPL.pts }; scheduleRender(); } catch(e){} }
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
