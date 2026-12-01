@@ -13,10 +13,10 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201064144">
+<meta name="mcs-build" content="20261201072050">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
-let TH = { hg: 80, hr: 60, ht: 45 };
+let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
 
 // GitHub Pages garde la page 10 min en cache : à chaque ouverture, on relit la version en ligne (adresse unique = pas de cache)
 // et on recharge aussitôt si elle est plus récente. Les mises à jour arrivent ainsi dès la publication.
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201064144') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201072050') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -642,14 +642,14 @@ function notifOn(){ return store.get("mcs_notif_on") === "1"; }
 const CHK = '<span class="c"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1F2A37" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></span>';
 function setOpen(){ notifMsg = ""; $("setView").classList.remove("hidden"); setDraw(); }
 function setDraw(){
-  const v = $("setView"), p = notifPrefs(), on = notifOn(), hot = TH.ht;
+  const v = $("setView"), p = notifPrefs(), on = notifOn(), hot = TH.hn;
   const mail = accountEmail();
   v.innerHTML = '<div class="rtop"><button class="back" id="setBack">‹ Retour</button><h2>Paramètres</h2></div><div class="scroll">'
     + '<h3>Notifications</h3><div class="box">'
     + '<div class="row"><b>Sur ce téléphone</b>' + (on ? '<span class="nstate">Activées</span>' : '<button class="btn pri" id="notifOn">Activer</button>') + '</div>'
     + '<p class="note">' + (notifMsg ? esc(notifMsg) : 'Envoyées par MCS Studio : le PC de l\'atelier doit rester allumé, logiciel ouvert.') + '</p>'
     + '<div class="lbl">Me prévenir quand :</div>'
-    + NOTIF_KINDS.filter(([k]) => k !== "quota" || isAdmin()).map(([k, t]) => '<button class="chk' + (p[k] ? ' on' : '') + (on ? '' : ' off') + '" data-k="' + k + '">' + CHK + '<span>' + (k === "hot" ? "Une batterie dépasse " + n0(hot) + " °C" : t) + '</span></button>').join("")
+    + NOTIF_KINDS.filter(([k]) => k !== "quota" || isAdmin()).map(([k, t]) => '<button class="chk' + (p[k] ? ' on' : '') + (on ? '' : ' off') + '" data-k="' + k + '">' + CHK + '<span>' + (k === "hot" ? "Une batterie atteint " + n0(hot) + " °C" : t) + '</span></button>').join("")
     + (on ? '<button class="test" id="notifTest">Envoyer une notification de test ›</button>' : '')
     + '</div>'
     + '<h3>Compte</h3><div class="box"><div class="kv"><span>Connecté</span>' + esc(mail || "—") + '</div>'
@@ -856,7 +856,7 @@ function stateStyle(m){
 
 async function refresh(){
   try {
-    dbGet("config/seuils").then(t => { if (t && t.hg) { TH = { hg: +t.hg, hr: +t.hr, ht: +t.ht }; scheduleRender(); } }).catch(() => {});
+    dbGet("config/seuils").then(t => { if (t && t.hg) { TH = { hg: +t.hg, hr: +t.hr, ht: +t.ht, hn: t.hn != null ? +t.hn : 55 }; scheduleRender(); } }).catch(() => {});
     const [data, sd] = await Promise.all([dbGet("state"), isAdmin() ? dbGet("simState") : null]);
     realM = data || {}; simM = sd || {}; mergeMachines(); netDown = false;
     noteRx(); render();
