@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201103403">
+<meta name="mcs-build" content="20261201103430">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201103403') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201103430') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -1962,7 +1962,7 @@ function pdfSetZoom(z, cx, cy){   // cx, cy : point de l'écran qui reste sous l
 // comprise) ; Ctrl + / Ctrl − / Ctrl 0 aussi, tant que le rapport est ouvert
 $("pdfPages").addEventListener("wheel", e => {
   if (!e.ctrlKey) return;
-  e.preventDefault(); pdfSetZoom(pdfZoom * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY);
+  e.preventDefault(); pdfSetZoom(pdfZoom * Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.002), e.clientX, e.clientY);
 }, { passive: false });
 addEventListener("keydown", e => {
   if (!(e.ctrlKey || e.metaKey) || $("pdfView").classList.contains("hidden")) return;
