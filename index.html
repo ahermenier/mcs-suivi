@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201103634">
+<meta name="mcs-build" content="20261201103703">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -26,7 +26,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201103634') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201103703') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -1121,7 +1121,9 @@ function rxAge(m){
   const est = Math.max(0, Date.now() - (m.updated || 0));
   return Date.now() - pageStart < LIVE_MS ? 0 : Math.max(est, Date.now() - pageStart);
 }
-function notLive(m){ return !!m.updated && (netDown || rxAge(m) > LIVE_MS || ((m.running || m.paused) && linkAge(m) > 15000)); }
+// Point vert = cette machine est reçue en direct (téléphone → Firebase → PC → récepteur → machine). 01/12/2026 : une machine
+// « Hors ligne » (le récepteur ne la voit plus) avait un point vert, puisque le PC, lui, répondait : point orange désormais
+function notLive(m){ return !!m.updated && (netDown || rxAge(m) > LIVE_MS || m.state === "Hors ligne" || m.state === "Liaison perdue" || ((m.running || m.paused) && linkAge(m) > 15000)); }
 function isStale(m){ return netDown || rxAge(m) > STALE_MS; }
 // Liaison machine ↔ PC : les deux heures viennent du PC (pas d'écart d'horloge)
 function linkAge(m){ return m && m.updated && m.lastSeen && m.updated - m.lastSeen > 0 ? m.updated - m.lastSeen + (rxAt[m.key] ? Date.now() - rxAt[m.key] : 0) : 0; }
