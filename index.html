@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201072438">
+<meta name="mcs-build" content="20261201083339">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201072438') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201083339') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -642,18 +642,22 @@ let notifMsg = "";
 function notifPrefs(){ let p = {}; try { p = JSON.parse(store.get("mcs_notif_prefs") || "{}"); } catch(e){} NOTIF_KINDS.forEach(([k,, d]) => { if (typeof p[k] !== "boolean") p[k] = d; }); if (!isAdmin()) p.quota = false; return p; }
 function notifOn(){ return store.get("mcs_notif_on") === "1"; }
 const CHK = '<span class="c"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1F2A37" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></span>';
+// Notifications : sur téléphone seulement (01/12/2026). Ouverte dans le navigateur d'un ordinateur, l'appli n'en parle pas.
+function onPhone(){ return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
 function setOpen(){ notifMsg = ""; $("setView").classList.remove("hidden"); setDraw(); }
 function setDraw(){
   const v = $("setView"), p = notifPrefs(), on = notifOn(), hot = TH.hn;
   const mail = accountEmail();
   v.innerHTML = '<div class="rtop"><button class="back" id="setBack">‹ Retour</button><h2>Paramètres</h2></div><div class="scroll">'
-    + '<h3>Notifications</h3><div class="box">'
-    + '<div class="row"><b>Sur ce téléphone</b>' + (on ? '<span class="nstate">Activées</span>' : '<button class="btn pri" id="notifOn">Activer</button>') + '</div>'
-    + '<p class="note">' + (notifMsg ? esc(notifMsg) : 'Envoyées par MCS Studio : le PC de l\'atelier doit rester allumé, logiciel ouvert.') + '</p>'
-    + '<div class="lbl">Me prévenir quand :</div>'
-    + NOTIF_KINDS.filter(([k]) => k !== "quota" || isAdmin()).map(([k, t]) => '<button class="chk' + (p[k] ? ' on' : '') + (on ? '' : ' off') + '" data-k="' + k + '">' + CHK + '<span>' + (k === "hot" ? "Une batterie atteint " + n0(hot) + " °C" : t) + '</span></button>').join("")
-    + (on ? '<button class="test" id="notifTest">Envoyer une notification de test ›</button>' : '')
-    + '</div>'
+    + (onPhone() ? ''
+      + '<h3>Notifications</h3><div class="box">'
+      + '<div class="row"><b>Sur ce téléphone</b>' + (on ? '<span class="nstate">Activées</span>' : '<button class="btn pri" id="notifOn">Activer</button>') + '</div>'
+      + '<p class="note">' + (notifMsg ? esc(notifMsg) : 'Envoyées par MCS Studio : le PC de l\'atelier doit rester allumé, logiciel ouvert.') + '</p>'
+      + '<div class="lbl">Me prévenir quand :</div>'
+      + NOTIF_KINDS.filter(([k]) => k !== "quota" || isAdmin()).map(([k, t]) => '<button class="chk' + (p[k] ? ' on' : '') + (on ? '' : ' off') + '" data-k="' + k + '">' + CHK + '<span>' + (k === "hot" ? "Une batterie atteint " + n0(hot) + " °C" : t) + '</span></button>').join("")
+      + (on ? '<button class="test" id="notifTest">Envoyer une notification de test ›</button>' : '')
+      + '</div>'
+      : '')
     + '<h3>Compte</h3><div class="box"><div class="kv"><span>Connecté</span>' + esc(mail || "—") + '</div>'
     + (isAdmin() ? '<div class="kv"><span>Rôle</span>Administrateur</div>' : '')   // rôle affiché à l'administrateur seulement (30/11/2026)
     + '<button class="out2" id="setOut">Déconnexion</button></div>'
