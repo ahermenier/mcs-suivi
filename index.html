@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201124931">
+<meta name="mcs-build" content="20261201125158">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -28,7 +28,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201124931') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201125158') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -305,7 +305,9 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 /* Ordinateur (01/12/2026, maquette validée) : une machine à la fois, infos à gauche, courbe en grand à droite */
 .step .box .kd{display:none;font-style:normal}
 @media (min-width:1000px){
-  #appView{max-width:1440px;padding:14px 32px 18px}
+  /* pleine largeur ; le contenu reste centré (1376 px au plus) par les marges --side, que la zone du tableau de bord
+     reprend pour que sa barre de défilement soit au bord droit de la fenêtre (01/12/2026) */
+  #appView{max-width:none;--side:max(32px,calc((100vw - 1376px) / 2));padding:14px var(--side) 18px}
   #list>.card{display:grid !important;flex:1;grid-template-columns:400px 1fr;grid-template-rows:repeat(14,min-content) 1fr;column-gap:40px;min-height:0}
   #list>.card>*{grid-column:1}
   #list>.card>.chartbox{grid-column:2;grid-row:1 / 16;height:auto;min-height:0;margin-top:4px}
@@ -350,7 +352,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .dlink .dot{width:9px;height:9px;border-radius:5px;background:var(--ok)}
 .dlink.bad{color:#8A5A00}.dlink.bad .dot{background:var(--warn)}
 .dashtab{font-weight:600}
-.dwrap{flex:1;min-height:0;overflow:auto;margin:0 -32px -18px 0;padding:0 32px 18px 0;scrollbar-gutter:stable}   /* 01/12 : la zone qui défile va jusqu au bord droit de la fenêtre (barre au bord, molette partout) */
+.dwrap{flex:1;min-height:0;overflow:auto;margin:0 calc(-1 * var(--side, 32px)) -18px 0;padding:0 var(--side, 32px) 18px 0;scrollbar-gutter:stable}   /* 01/12 : la zone qui défile va jusqu au bord droit de la fenêtre (barre au bord, molette partout) */
 .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;padding-top:16px;align-items:start}
 .dt{border:1px solid var(--rule);border-radius:8px;padding:14px 16px;cursor:pointer;background:#fff}
 .dt:hover{border-color:var(--blue);box-shadow:0 2px 10px rgba(30,60,110,.08)}
