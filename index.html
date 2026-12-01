@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201183647">
+<meta name="mcs-build" content="20261201191150">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -28,7 +28,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201183647') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201191150') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -354,7 +354,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .dlink.bad{color:#8A5A00}.dlink.bad .dot{background:var(--warn)}
 .dashtab{font-weight:600}
 .dwrap{flex:1;min-height:0;overflow:auto;margin:0 calc(-1 * var(--side, 32px)) -18px 0;padding:0 var(--side, 32px) 18px 0;scrollbar-gutter:stable}   /* 01/12 : la zone qui défile va jusqu au bord droit de la fenêtre (barre au bord, molette partout) */
-.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;padding-top:16px;align-items:start}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;padding-top:16px;align-items:stretch}   /* 01/12 : tuiles d une même ligne à la même hauteur */
 .dt{border:1px solid var(--rule);border-radius:8px;padding:14px 16px;cursor:pointer;background:#fff}
 .dt:hover{border-color:var(--blue);box-shadow:0 2px 10px rgba(30,60,110,.08)}
 .dh{display:flex;align-items:center;gap:8px;font:600 19px var(--sans)}.dh .dot{width:9px;height:9px;border-radius:5px}
@@ -570,7 +570,17 @@ let tick = 0, es = null, esSim = null, esTimer = null, hists = {}, renderPending
 let realM = {}, simM = {};
 // Compte utilisateur : une entrée de simulation laissée dans state/ par un PC d'avant le 01/12/2026 n'est jamais affichée
 const notSim = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !k.startsWith("SIM") && !(v && v.sim)));
-function mergeMachines(){ machines = Object.assign({}, isAdmin() ? realM : notSim(realM), isAdmin() ? simM : {}); if (demoOn && isAdmin()) machines[DEMO] = demoMachine(); }
+function mergeMachines(){ machines = Object.assign({}, isAdmin() ? realM : notSim(realM), isAdmin() ? simM : {}); if (demoOn && isAdmin()) machines[DEMO] = demoMachine(); for (const k in machines) machines[k] = oneStepNow(machines[k]); }
+// Restauration ou Décharge seule en marche (01/12/2026) : un PC d'avant la version 01/12 19h envoie l'unique étape « à venir »
+// (la machine annonce l'étape 0). L'appli la montre « en cours » avec son avancement (temps de cycle / durée prévue).
+// Sans effet avec un PC à jour, qui envoie déjà « now ».
+function oneStepNow(m){
+  if (!m || !(m.running || m.paused) || !Array.isArray(m.steps) || m.steps.length !== 1 || m.steps[0].state !== "next") return m;
+  const t = String(m.steps[0].text || "").replace(/^prévue /, ""), p = t.match(/^(\d+)h(\d\d)$/);
+  const planned = p ? +p[1] + +p[2] / 60 : 0, frac = planned && m.h != null ? Math.min(1, m.h / planned) : 0;
+  const el = m.h != null ? Math.floor(m.h) + "h" + String(Math.floor((m.h % 1) * 60)).padStart(2, "0") : "";
+  return { ...m, steps: [{ ...m.steps[0], state: "now", frac, text: planned && el ? el + " / " + t : "en cours" }] };
+}
 // Simulation sur le téléphone (01/12/2026, admin seulement) : une machine « MCS Démo » en cycle, calculée ici même,
 // pour voir et montrer la page d'un cycle en cours sans PC ni machine. Rien n'est lu ni écrit dans Firebase ;
 // « Arrêter » n'envoie rien. Modèle : état réel du simulateur de MCS Studio (Programme Auto, étape 2/6, 16 h de cycle).
