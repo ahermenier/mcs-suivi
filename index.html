@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201104610">
+<meta name="mcs-build" content="20261201104953">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -26,7 +26,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201104610') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201104953') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -408,7 +408,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 
 <div id="curBar" class="hidden"></div>
 <div id="rapView" class="hidden"></div>
-<div id="moreMenu" class="hidden"><button id="mCell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13.5" rx="2.5"/><path d="M5.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5zM10.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5z" fill="currentColor" stroke="none"/><path d="M20 5v15.5M18.2 6.8L20 5l1.8 1.8M18.2 18.7L20 20.5l1.8-1.8"/></svg><span>Recherche de cellule</span></button><button id="mSim" class="hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="mSimT">Simulation</span></button><button id="mSet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Paramètres</span></button></div>
+<div id="moreMenu" class="hidden"><button id="mCell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13.5" rx="2.5"/><path d="M5.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5zM10.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5z" fill="currentColor" stroke="none"/><path d="M20 5v15.5M18.2 6.8L20 5l1.8 1.8M18.2 18.7L20 20.5l1.8-1.8"/></svg><span>Recherche de cellule</span></button><button id="mSim" class="hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="mSimT">Simulation</span></button><button id="mSet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Paramètres</span></button><button id="mOut" class="hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9 8l-4 4 4 4M5 12h10"/></svg><span>Déconnexion</span></button></div>
 <div id="cellView" class="hidden"></div>
 <div id="setView" class="hidden"></div>
 <div id="rapToast" class="hidden"></div>
@@ -654,6 +654,9 @@ $("forgotBtn").addEventListener("click", async () => {
 function moreClose(){ $("moreMenu").classList.add("hidden"); }
 $("moreBtn").addEventListener("click", e => {
   e.stopPropagation(); const m = $("moreMenu");
+  // Utilisateur sur ordinateur (01/12/2026) : ses Paramètres ne contenaient plus que la déconnexion (pas de notifications) : bouton direct
+  const userDesk = isDesk() && !isAdmin();
+  $("mSet").classList.toggle("hidden", userDesk); $("mOut").classList.toggle("hidden", !userDesk);
   $("mSim").classList.toggle("hidden", !isAdmin()); $("mSimT").textContent = demoOn ? "Arrêter la simulation" : "Simulation";
   if (!m.classList.contains("hidden")) return moreClose();
   // Sous le bouton, bord droit aligné sur le sien (01/12/2026 : sur ordinateur, le menu partait au bord de la fenêtre)
@@ -662,6 +665,11 @@ $("moreBtn").addEventListener("click", e => {
 });
 document.addEventListener("click", e => { if (!$("moreMenu").contains(e.target)) moreClose(); });
 $("mSet").addEventListener("click", () => { moreClose(); setOpen(); });
+$("mOut").addEventListener("click", () => { moreClose(); doLogout(); });
+async function doLogout(){
+  if (!confirm(onPhone() ? "Se déconnecter de ce téléphone ?" : "Se déconnecter de cet ordinateur ?")) return;
+  await pushOff(); store.set("mcs_refresh", null); idToken = null; myRole = null; $("setView").classList.add("hidden"); showLogin();
+}
 $("mCell").addEventListener("click", () => { moreClose(); cellOpen(); });
 $("mSim").addEventListener("click", () => { moreClose(); demoSet(!demoOn); });
 
@@ -764,7 +772,7 @@ function setDraw(){
     } catch(e){ notifMsg = friendly(e.message); setDraw(); }
   });
   if (isAdmin()) usersBind(v);
-  $("setOut").addEventListener("click", async () => { if (confirm("Se déconnecter de ce téléphone ?")) { await pushOff(); store.set("mcs_refresh", null); idToken = null; v.classList.add("hidden"); showLogin(); } });
+  $("setOut").addEventListener("click", doLogout);
 }
 
 // Mail Firebase « choisir un mot de passe » : invitation d'un utilisateur, et « Mot de passe oublié » à la connexion
