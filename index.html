@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201124420">
+<meta name="mcs-build" content="20261201124547">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -28,7 +28,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201124420') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201124547') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -1583,6 +1583,16 @@ document.addEventListener("touchcancel", () => { touchDone(); if (cursor) cursor
 document.addEventListener("touchmove", e => { const cv = e.target.closest && e.target.closest("canvas[id^='c_']"); if (cv && e.touches.length === 1 && cursor) { e.preventDefault(); cursorAt(e, cv); } }, { passive: false });
 document.addEventListener("touchend", e => { touchDone(); if (cursor) cursorOff(4000); }, { passive: true });
 document.addEventListener("mousedown", e => { const cv = e.target.closest && e.target.closest("canvas[id^='c_']"); if (cv) { cursorAt(e, cv); cursorOff(4000); } });
+// Souris (ordinateur, 01/12/2026) : le curseur et le détail des valeurs suivent le survol, sans clic ; ils s'effacent en sortant
+let hoverRaf = 0;
+document.addEventListener("mousemove", e => {
+  if (!matchMedia("(hover:hover)").matches || e.buttons) return;
+  const cv = e.target.closest && e.target.closest("canvas[id^='c_']");
+  if (!cv) { if (cursor && !hoverRaf) cursorOff(150); return; }
+  if (hoverRaf) return;
+  hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; cursorAt(e, cv); });
+});
+document.addEventListener("mouseleave", () => { if (cursor) cursorOff(0); });
 function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+h, r); g.arcTo(x+w, y+h, x, y+h, r); g.arcTo(x, y+h, x, y, r); g.arcTo(x, y, x+w, y, r); g.closePath(); }
 function fmtH(h){ const m = Math.round(h*60); if (h < 1) return h*3600 < 60 ? Math.round(h*3600) + "s" : Math.max(1, m) + "min"; return Math.floor(m/60) + "h" + String(m%60).padStart(2,"0"); }
 
