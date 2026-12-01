@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201104953">
+<meta name="mcs-build" content="20261201105217">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -26,7 +26,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201104953') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201105217') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -732,6 +732,12 @@ function notifOn(){ return store.get("mcs_notif_on") === "1"; }
 const CHK = '<span class="c"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1F2A37" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></span>';
 // Notifications : sur téléphone seulement (01/12/2026). Ouverte dans le navigateur d'un ordinateur, l'appli n'en parle pas.
 function onPhone(){ return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+// Lien de l'appli à partager (01/12/2026, admin) : à envoyer aux utilisateurs, avec l'invitation de leur compte
+const APP_URL = "https://capmeurope-atelier.github.io/mcs-suivi";
+function shareBox(){
+  return '<h3>Partager l\'appli</h3><div class="box"><div class="kv"><span>Adresse</span><a href="'+APP_URL+'" target="_blank" rel="noopener" style="color:var(--blue);word-break:break-all">'+APP_URL.replace("https://", "")+'</a></div>'
+    + '<button class="out2" id="appCopy" style="color:var(--blue);border-color:var(--blue)">'+(onPhone() && navigator.share ? 'Partager le lien' : 'Copier le lien')+'</button></div>';
+}
 function setOpen(){ notifMsg = ""; $("setView").classList.remove("hidden"); setDraw(); }
 function setDraw(){
   const v = $("setView"), p = notifPrefs(), on = notifOn(), hot = TH.hn;
@@ -749,10 +755,13 @@ function setDraw(){
     + '<h3>Compte</h3><div class="box"><div class="kv"><span>Connecté</span>' + esc(mail || "—") + '</div>'
     + (isAdmin() ? '<div class="kv"><span>Rôle</span>Administrateur</div>' : '')   // rôle affiché à l'administrateur seulement (30/11/2026)
     + '<button class="out2" id="setOut">Déconnexion</button></div>'
-    + (isAdmin() ? usersBox() + consoBox() : '')
+    + (isAdmin() ? shareBox() + usersBox() + consoBox() : '')
     + '<h3>À propos</h3><div class="box"><div class="kv"><span>Version de l\'appli</span>' + esc((document.querySelector('meta[name="mcs-build"]') || {}).content || "—") + '</div></div>'
     + '</div>';
   $("setBack").addEventListener("click", () => v.classList.add("hidden"));
+  if ($("appCopy")) $("appCopy").addEventListener("click", async () => {
+    try { if (navigator.share && onPhone()) await navigator.share({ title: "MCS Suivi", url: APP_URL }); else { await navigator.clipboard.writeText(APP_URL); $("appCopy").textContent = "Lien copié"; setTimeout(() => { if ($("appCopy")) $("appCopy").textContent = "Copier le lien"; }, 2000); } } catch(e){}
+  });
   v.querySelectorAll(".chk").forEach(b => b.addEventListener("click", () => {
     if (!notifOn()) return;
     const q = notifPrefs(); q[b.dataset.k] = !q[b.dataset.k]; store.set("mcs_notif_prefs", JSON.stringify(q)); setDraw();
