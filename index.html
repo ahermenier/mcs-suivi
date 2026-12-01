@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261130213137">
+<meta name="mcs-build" content="20261201062907">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261130213137') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201062907') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -99,8 +99,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background
 .step.next .box{color:var(--muted)}.step.next .box .sh{color:var(--muted)}
 .step .bar{height:3px;border-radius:2px;background:#E3E6EA;margin:3px 4px 2px;overflow:hidden}
 .step .bar i{display:block;height:100%;background:var(--ok)}
-.times{display:flex;justify-content:space-between;font:400 13px var(--sans);color:#666;margin-top:0;padding-top:6px;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.times{display:flex;justify-content:space-between;align-items:baseline;font:400 13px var(--sans);color:#666;margin-top:0;padding-top:6px;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
 .times b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.times b.fe{font-size:15px}.times i{font-style:normal;color:#888;font-size:12px}
 .acts{display:flex;justify-content:center;margin-top:10px}
 .acts button{width:45%;max-width:180px;height:42px;border-radius:4px;font:600 16px var(--sans);border:1px solid var(--rule);background:#F7F8FA;color:var(--text)}
 .acts .stop{background:#fff;border-color:var(--danger);color:var(--danger)}   /* 28/11 : contour rouge = ouvre la question ; rouge plein = confirme (comme le PC) */
@@ -457,38 +458,47 @@ function showLogin(){
   if (loginFormHome && !loginFormEl.isConnected) { loginFormEl.querySelector("#pass").value = ""; loginFormHome.appendChild(loginFormEl); }
   $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden"); clearInterval(timer); timer = null; closeStream(); }
 function showApp(){
-  if (!myRole) loadRole().then(() => { if (myRole !== "admin" && myRole !== "user") { store.set("mcs_refresh", null); idToken = null; showLogin(); $("loginErr").textContent = friendly("NOACCESS"); } else if (rapIdx) rapRefreshList(); }).catch(() => {});
+  if (!myRole) loadRole().then(() => { if (myRole !== "admin" && myRole !== "user") { store.set("mcs_refresh", null); idToken = null; showLogin(); $("loginErr").textContent = friendly("NOACCESS"); } else { if (rapIdx) rapRefreshList(); const pid = store.get("mcs_push_id"); if (pid) dbPut("push/subs/" + pid + "/uid", accountUid()).catch(() => {}); if (isAdmin()) { refresh(); loadHist(); openStream(); } } }).catch(() => {});
   $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden");
   refresh(); loadHist(); openStream(); cellsRefresh();
   // Filet de sécurité : relecture complète toutes les 30 s, graphes toutes les 60 s ; l'affichage vit surtout du flux en direct
   if (!timer) { timer = setInterval(() => { if (document.hidden) return; refresh(); if (++tick % 2 === 0) loadHist(); }, 30000); }
 }
 setInterval(() => { if (timer) scheduleRender(); }, 5000);
-let tick = 0, es = null, esTimer = null, hists = {}, renderPending = false;
+let tick = 0, es = null, esSim = null, esTimer = null, hists = {}, renderPending = false;
+// 30/11/2026 : la simulation a ses propres nœuds (simState, simHist), lus par les seuls comptes admin ; un compte
+// utilisateur ne voit rien de la simulation (machines, rapports, notifications)
+let realM = {}, simM = {};
+function mergeMachines(){ machines = Object.assign({}, realM, isAdmin() ? simM : {}); }
 // Flux en direct Firebase (Server-Sent Events) : chaque envoi du PC (toutes les 5 s) arrive aussitôt
 async function openStream(){
   closeStream();
   if (document.hidden) return;   // jamais de flux en arrière-plan
   try { await ensureToken(); } catch(e){ if (e.message === "NOLOGIN") showLogin(); return; }
-  es = new EventSource(CFG.db + "/state.json?auth=" + encodeURIComponent(idToken));
-  const onData = (e, merge) => {
-    usageAdd((e.data || "").length + 24);
-    let d; try { d = JSON.parse(e.data); } catch(x){ return; }
-    applyAt(d.path, d.data, merge); noteRx(); scheduleRender();
+  const one = (path, sim) => {
+    const src = new EventSource(CFG.db + "/" + path + ".json?auth=" + encodeURIComponent(idToken));
+    const onData = (e, merge) => {
+      usageAdd((e.data || "").length + 24);
+      let d; try { d = JSON.parse(e.data); } catch(x){ return; }
+      applyAt(sim, d.path, d.data, merge); mergeMachines(); noteRx(); scheduleRender();
+    };
+    src.addEventListener("put", e => onData(e, false));
+    src.addEventListener("patch", e => onData(e, true));
+    src.addEventListener("auth_revoked", () => { idToken = null; openStream(); });
+    src.addEventListener("cancel", () => { closeStream(); });
+    src.onerror = () => { closeStream(); clearTimeout(esTimer); esTimer = setTimeout(openStream, 5000); };
+    return src;
   };
-  es.addEventListener("put", e => onData(e, false));
-  es.addEventListener("patch", e => onData(e, true));
-  es.addEventListener("auth_revoked", () => { idToken = null; openStream(); });
-  es.addEventListener("cancel", () => { closeStream(); });
-  es.onerror = () => { closeStream(); clearTimeout(esTimer); esTimer = setTimeout(openStream, 5000); };
+  es = one("state", false);
+  if (isAdmin()) esSim = one("simState", true); else { simM = {}; mergeMachines(); }
   // Jeton valable 1 h : on rouvre le flux avec un jeton neuf avant qu'il expire
   clearTimeout(esTimer); esTimer = setTimeout(() => { idToken = null; openStream(); }, Math.max(60000, tokenUntil - Date.now()));
 }
-function closeStream(){ if (es) { es.close(); es = null; } }
-function applyAt(path, data, merge){
+function closeStream(){ if (es) { es.close(); es = null; } if (esSim) { esSim.close(); esSim = null; } }
+function applyAt(sim, path, data, merge){
   const parts = (path || "/").split("/").filter(Boolean);
-  if (!parts.length) { machines = merge ? Object.assign(machines, data || {}) : (data || {}); return; }
-  let o = machines;
+  if (!parts.length) { const v = merge ? Object.assign(sim ? simM : realM, data || {}) : (data || {}); if (sim) simM = v; else realM = v; return; }
+  let o = sim ? simM : realM;
   for (let i = 0; i < parts.length - 1; i++) { if (o[parts[i]] == null || typeof o[parts[i]] !== "object") o[parts[i]] = {}; o = o[parts[i]]; }
   const last = parts[parts.length - 1];
   if (data == null) delete o[last];
@@ -509,7 +519,7 @@ function idleFlush(){ idleTimer = null; if (fingerBusy()) { idleTimer = setTimeo
 document.addEventListener("touchstart", () => { fingerDown = true; }, { capture: true, passive: true });
 ["touchend", "touchcancel"].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) { fingerDown = false; fingerUp = Date.now(); } }, { capture: true, passive: true }));
 function scheduleRender(){ if (touching) { renderWaiting = true; return; } if (fingerBusy()) { whenIdle("render", scheduleRender); return; } if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); }
-async function loadHist(){ try { hists = await dbGet("hist") || {}; scheduleRender(); } catch(e){} }
+async function loadHist(){ try { const [h, sh] = await Promise.all([dbGet("hist"), isAdmin() ? dbGet("simHist") : null]); hists = Object.assign({}, h || {}, sh || {}); scheduleRender(); } catch(e){} }
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -570,7 +580,7 @@ function deviceName(){ const u = navigator.userAgent; return /iPhone/.test(u) ? 
 async function pushSave(sub){
   const j = sub.toJSON(), id = await pushIdOf(j.endpoint);
   store.set("mcs_push_id", id);
-  await dbPut("push/subs/" + id, { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, prefs: notifPrefs(), device: deviceName(), at: Date.now() });
+  await dbPut("push/subs/" + id, { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, prefs: notifPrefs(), device: deviceName(), uid: accountUid(), at: Date.now() });
   return id;
 }
 async function swReady(){ await navigator.serviceWorker.register("sw.js"); return navigator.serviceWorker.ready; }
@@ -821,8 +831,8 @@ function stateStyle(m){
 async function refresh(){
   try {
     dbGet("config/seuils").then(t => { if (t && t.hg) { TH = { hg: +t.hg, hr: +t.hr, ht: +t.ht }; scheduleRender(); } }).catch(() => {});
-    const data = await dbGet("state") || {};
-    machines = data; netDown = false;
+    const [data, sd] = await Promise.all([dbGet("state"), isAdmin() ? dbGet("simState") : null]);
+    realM = data || {}; simM = sd || {}; mergeMachines(); netDown = false;
     noteRx(); render();
   } catch(err){
     if (err.message === "NOLOGIN") { showLogin(); return; }
@@ -1088,9 +1098,10 @@ function card(m, stale){
     }).join("") + '</div>';
   }
   if (m.start) {
-    h += '<div class="times"><span>Début <b>'+esc(m.start)+'</b></span>';
-    if (m.elapsed) h += '<span>'+(active?'Cycle':'Durée')+' <b>'+esc(m.elapsed)+'</b></span>';
-    if (active && m.end) h += '<span>Fin estimée <b>'+esc(m.end)+'</b></span>';
+    // Pendant le cycle, la fin estimée prend la place du début (30/11/2026) : pas de ligne en plus, la courbe garde sa taille
+    const fe = active ? endInfo(m) : null;
+    h += '<div class="times">' + (fe ? '<span>Fin estimée <b class="fe">'+esc(fe.v)+'</b> <i>'+esc(fe.c)+'</i></span>' : '<span>Début <b>'+esc(m.start)+'</b></span>');
+    if (m.elapsed) h += '<span>'+(active?'Cycle':'Durée')+' <b>'+esc(m.elapsed)+'</b>'+(active && m.total ? ' / '+esc(m.total) : '')+'</span>';   // « / 52h00 » comme le PC (30/11/2026)
     h += '</div>';
   }
   // Arrêter (cycle en cours) + icône mail à droite (envoi du rapport, 26/11/2026 : à la demande seulement, le PC envoie)
@@ -1476,8 +1487,8 @@ async function waitResult(key, at, n){
 let rapIdx = null, rapQ = "", rapF = 0, rapLoading = false, rapScreen = "list", rapParc = null;
 // Rapports de simulation (27/11/2026) : masqués par défaut, bouton « Simulation » pour les afficher (choix retenu sur ce téléphone)
 let rapSim = store.get("rap_sim") === "1";
-const rapVis = () => (rapIdx || []).filter(r => rapSim || !r.sim);
-const rapHasSim = () => (rapIdx || []).some(r => r.sim);
+const rapVis = () => (rapIdx || []).filter(r => (rapSim && isAdmin()) || !r.sim);
+const rapHasSim = () => isAdmin() && (rapIdx || []).some(r => r.sim);
 const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 const MOISC = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 const normP = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1487,7 +1498,7 @@ const rapEnd = r => (r.d || 0) + (r.h || 0) * 3600e3;
 async function rapLoad(){
   rapLoading = true; rapDraw();
   try {
-    const [r, sr] = await Promise.all([dbGet("reports"), dbGet("simReports")]);
+    const [r, sr] = await Promise.all([dbGet("reports"), isAdmin() ? dbGet("simReports") : null]);
     const list = [];
     for (const [id, v] of Object.entries(r || {})) if (v && v.f) list.push({ id, ...v, sim: false });
     for (const [id, v] of Object.entries(sr || {})) if (v && v.f) list.push({ id, ...v, sim: true });
@@ -1611,6 +1622,19 @@ async function doDelete(id){
   // Sans réponse : demande annulée, pour que rien ne soit supprimé plus tard sans qu'on s'y attende
   try { const c = await dbGet("delreq"); if (c && c.at === at && !c.result) await dbPut("delreq", { ...c, result: "annulé : pas de réponse de MCS Studio", done: Date.now() }); } catch(e){}
   rapNote("⚠ Pas de réponse du PC de l'atelier : suppression annulée. Vérifiez que le PC est allumé et MCS Studio ouvert.");
+}
+// Fin estimée (30/11/2026), mêmes textes que la 4e case du PC : « 18:40 » aujourd'hui, « demain 06:10 », sinon « jeu. 00:56 » ;
+// dessous « dans 51h59 ». endAt (ms) envoyé par MCS Studio ; versions précédentes du PC : relu dans « end » (« jeu. 03/12 00:52 »)
+function endInfo(m){
+  let t = m.endAt;
+  if (!t && m.end) { const x = /(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(m.end); if (x) { const n = new Date(); let d = new Date(n.getFullYear(), +x[2]-1, +x[1], +x[3], +x[4]); if (d - n < -180*864e5) d.setFullYear(d.getFullYear()+1); t = +d; } }
+  if (!t) return null;
+  const e = new Date(t), n = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const hm = e.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const dd = Math.round((day(e) - day(n)) / 864e5);
+  const v = dd === 0 ? hm : dd === 1 ? "demain " + hm : e.toLocaleDateString("fr-FR", { weekday: "short" }) + " " + hm;
+  const min = Math.round((t - Date.now()) / 60000);
+  return { v, c: min >= 1 ? "dans " + Math.floor(min / 60) + "h" + String(min % 60).padStart(2, "0") : "imminente" };
 }
 // Repère d'un rapport (30/11/2026) : calculé par MCS Studio (« lb » : « Crown 20298 », « Batterie Crown », « Batterie inconnue »…) ;
 // rapports mis en ligne avant : marque et parc, sinon le nom du journal (n° de série d'une machine → « Batterie inconnue »)
