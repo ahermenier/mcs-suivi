@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=4">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201062907">
+<meta name="mcs-build" content="20261201064144">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45 };
@@ -25,7 +25,7 @@ let TH = { hg: 80, hr: 60, ht: 45 };
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201062907') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201064144') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -330,7 +330,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 
 <div id="curBar" class="hidden"></div>
 <div id="rapView" class="hidden"></div>
-<div id="moreMenu" class="hidden"><button id="mCell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13.5" rx="2.5"/><path d="M5.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5zM10.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5z" fill="currentColor" stroke="none"/><path d="M20 5v15.5M18.2 6.8L20 5l1.8 1.8M18.2 18.7L20 20.5l1.8-1.8"/></svg><span>Recherche de cellule</span></button><button id="mSet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Paramètres</span></button></div>
+<div id="moreMenu" class="hidden"><button id="mCell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="12" height="13.5" rx="2.5"/><path d="M5.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5zM10.8 7.5V5.8a1.2 1.2 0 0 1 1.2-1.2h0a1.2 1.2 0 0 1 1.2 1.2V7.5z" fill="currentColor" stroke="none"/><path d="M20 5v15.5M18.2 6.8L20 5l1.8 1.8M18.2 18.7L20 20.5l1.8-1.8"/></svg><span>Recherche de cellule</span></button><button id="mSim" class="hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="mSimT">Simulation</span></button><button id="mSet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Paramètres</span></button></div>
 <div id="cellView" class="hidden"></div>
 <div id="setView" class="hidden"></div>
 <div id="rapToast" class="hidden"></div>
@@ -469,7 +469,31 @@ let tick = 0, es = null, esSim = null, esTimer = null, hists = {}, renderPending
 // 30/11/2026 : la simulation a ses propres nœuds (simState, simHist), lus par les seuls comptes admin ; un compte
 // utilisateur ne voit rien de la simulation (machines, rapports, notifications)
 let realM = {}, simM = {};
-function mergeMachines(){ machines = Object.assign({}, realM, isAdmin() ? simM : {}); }
+function mergeMachines(){ machines = Object.assign({}, realM, isAdmin() ? simM : {}); if (demoOn && isAdmin()) machines[DEMO] = demoMachine(); }
+// Simulation sur le téléphone (01/12/2026, admin seulement) : une machine « MCS Démo » en cycle, calculée ici même,
+// pour voir et montrer la page d'un cycle en cours sans PC ni machine. Rien n'est lu ni écrit dans Firebase ;
+// « Arrêter » n'envoie rien. Modèle : état réel du simulateur de MCS Studio (Programme Auto, étape 2/6, 16 h de cycle).
+const DEMO = "DEMO", DEMO_TPL = {"st":{"cycle":"demo","key":"DEMO","name":"MCS Démo","sim":true,"state":"En marche","kind":"Programme Auto","running":true,"paused":false,"updated":1796103540552,"lastSeen":1796103539856,"v":50.8,"a":68.2,"t":16,"setV":57.6,"setA":68.2,"id":"Crown 20298","ot":"4521","battery":"48 V · 620 Ah · Plomb ouvert","sc":[30,70,0,80,10,20,16.32198],"steps":[{"no":1,"slot":1,"dis":true,"state":"done","frac":1,"text":"5h00 C5 · −620 Ah · réel 10h00 C10"},{"no":2,"slot":2,"dis":false,"state":"now","frac":0.75,"text":"6h00 / 8h00"},{"no":3,"slot":3,"dis":false,"state":"next","frac":0,"text":"prévue 8h00"},{"no":4,"slot":4,"dis":true,"state":"next","frac":0,"text":"prévue 10h00"},{"no":5,"slot":5,"dis":false,"state":"next","frac":0,"text":"prévue 8h00"},{"no":6,"slot":6,"dis":false,"state":"next","frac":0,"text":"prévue 8h00"}],"start":"mar. 01/12 05:37","elapsed":"16h00","h":16.00194,"stepNo":2,"total":"52h00","end":"jeu. 03/12 09:37","endAt":1796290637857},"pts":[[0,50.3,0,12,1],[0.00083,49.7,18,12,1],[0.00167,49,36,12,1],[0.06861,47.8,68.2,12,1],[0.16861,47.8,68.2,13,1],[0.26861,47.7,68.2,13,1],[0.36861,47.7,68.2,14,1],[0.46861,47.6,68.2,14,1],[0.56861,47.5,68.2,14,1],[0.66861,47.5,68.2,15,1],[0.76861,47.4,68.2,15,1],[0.86861,47.4,68.2,15,1],[0.96861,47.3,68.2,15,1],[1.06861,47.2,68.2,15,1],[1.16861,47.2,68.2,15,1],[1.26861,47.1,68.2,15,1],[1.36861,47,68.2,16,1],[1.46861,47,68.2,16,1],[1.56861,46.9,68.2,16,1],[1.66861,46.9,68.2,16,1],[1.76861,46.8,68.2,16,1],[1.86861,46.7,68.2,16,1],[1.96861,46.7,68.2,16,1],[2.06861,46.6,68.2,16,1],[2.16861,46.5,68.2,16,1],[2.26861,46.5,68.2,16,1],[2.36861,46.4,68.2,16,1],[2.46861,46.4,68.2,16,1],[2.56861,46.3,68.2,16,1],[2.66861,46.2,68.2,16,1],[2.76861,46.2,68.2,16,1],[2.86861,46.1,68.2,16,1],[2.96861,46.1,68.2,16,1],[3.06861,46,68.2,16,1],[3.16861,45.9,68.2,16,1],[3.26861,45.9,68.2,16,1],[3.36861,45.8,68.2,16,1],[3.46861,45.7,68.2,16,1],[3.56861,45.7,68.2,16,1],[3.66861,45.6,68.2,16,1],[3.76861,45.6,68.2,16,1],[3.86861,45.5,68.2,16,1],[3.96861,45.4,68.2,16,1],[4.06861,45.4,68.2,16,1],[4.16861,45.3,68.2,16,1],[4.26861,45.3,68.2,16,1],[4.36861,45.2,68.2,16,1],[4.46861,45.1,68.2,16,1],[4.56861,45.1,68.2,16,1],[4.66861,45,68.2,16,1],[4.76861,44.9,68.2,16,1],[4.86861,44.9,68.2,16,1],[4.96861,44.8,68.2,16,1],[5.06861,44.8,68.2,16,1],[5.16861,44.7,68.2,16,1],[5.26861,44.6,68.2,16,1],[5.36861,44.6,68.2,16,1],[5.46861,44.5,68.2,16,1],[5.56861,44.5,68.2,16,1],[5.66861,44.4,68.2,16,1],[5.76861,44.3,68.2,16,1],[5.86861,44.3,68.2,16,1],[5.96861,44.2,68.2,16,1],[6.06861,44.1,68.2,16,1],[6.16861,44.1,68.2,16,1],[6.26861,44,68.2,16,1],[6.36861,44,68.2,16,1],[6.46861,43.9,68.2,16,1],[6.56861,43.8,68.2,16,1],[6.66861,43.8,68.2,16,1],[6.76861,43.7,68.2,16,1],[6.86861,43.7,68.2,16,1],[6.96861,43.6,68.2,16,1],[7.06861,43.5,68.2,16,1],[7.16861,43.5,68.2,16,1],[7.26861,43.4,68.2,16,1],[7.36861,43.3,68.2,16,1],[7.46861,43.3,68.2,16,1],[7.56861,43.2,68.2,16,1],[7.66861,43.2,68.2,16,1],[7.76861,43.1,68.2,16,1],[7.86861,43,68.2,16,1],[7.96861,43,68.2,16,1],[8.06861,42.9,68.2,16,1],[8.16861,42.9,68.2,16,1],[8.26861,42.8,68.2,16,1],[8.36861,42.7,68.2,16,1],[8.46861,42.7,68.2,16,1],[8.56861,42.6,68.2,16,1],[8.66861,42.5,68.2,16,1],[8.76861,42.5,68.2,16,1],[8.86861,42.4,68.2,16,1],[8.96861,42.4,68.2,16,1],[9.06861,42.3,68.2,16,1],[9.16861,42.2,68.2,16,1],[9.26861,42.2,68.2,16,1],[9.36861,42.1,68.2,16,1],[9.46861,42.1,68.2,16,1],[9.56861,42,68.2,16,1],[9.66861,41.9,68.2,16,1],[9.76861,41.9,68.2,16,1],[9.86861,41.8,68.2,16,1],[9.96861,41.7,68.2,16,1],[10.03528,47.4,68.2,16,2],[10.13528,47.4,68.2,16,2],[10.23528,47.5,68.2,16,2],[10.33528,47.6,68.2,16,2],[10.43528,47.6,68.2,16,2],[10.53528,47.7,68.2,16,2],[10.63528,47.7,68.2,16,2],[10.73528,47.8,68.2,16,2],[10.83528,47.8,68.2,16,2],[10.93528,47.9,68.2,16,2],[11.03528,48,68.2,16,2],[11.13528,48,68.2,16,2],[11.23528,48.1,68.2,16,2],[11.33528,48.1,68.2,16,2],[11.43528,48.2,68.2,16,2],[11.53528,48.2,68.2,16,2],[11.63528,48.3,68.2,16,2],[11.73528,48.4,68.2,16,2],[11.83528,48.4,68.2,16,2],[11.93528,48.5,68.2,16,2],[12.03528,48.5,68.2,16,2],[12.13528,48.6,68.2,16,2],[12.23528,48.6,68.2,16,2],[12.33528,48.7,68.2,16,2],[12.43528,48.8,68.2,16,2],[12.53528,48.8,68.2,16,2],[12.63528,48.9,68.2,16,2],[12.73528,48.9,68.2,16,2],[12.83528,49,68.2,16,2],[12.93528,49,68.2,16,2],[13.03528,49.1,68.2,16,2],[13.13528,49.1,68.2,16,2],[13.23528,49.2,68.2,16,2],[13.33528,49.3,68.2,16,2],[13.43528,49.3,68.2,16,2],[13.53528,49.4,68.2,16,2],[13.63528,49.4,68.2,16,2],[13.73528,49.5,68.2,16,2],[13.83528,49.5,68.2,16,2],[13.93528,49.6,68.2,16,2],[14.03528,49.7,68.2,16,2],[14.13528,49.7,68.2,16,2],[14.23528,49.8,68.2,16,2],[14.33528,49.8,68.2,16,2],[14.43528,49.9,68.2,16,2],[14.53528,49.9,68.2,16,2],[14.63528,50,68.2,16,2],[14.73528,50.1,68.2,16,2],[14.83528,50.1,68.2,16,2],[14.93528,50.2,68.2,16,2],[15.03528,50.2,68.2,16,2],[15.13528,50.3,68.2,16,2],[15.23528,50.3,68.2,16,2],[15.33528,50.4,68.2,16,2],[15.43528,50.5,68.2,16,2],[15.53528,50.5,68.2,16,2],[15.63528,50.6,68.2,16,2],[15.73528,50.6,68.2,16,2],[15.83528,50.7,68.2,16,2],[15.93528,50.7,68.2,16,2],[16.00194,50.8,68.2,16,2]]};
+let demoOn = false, demoT0 = 0, demoTimer = null;
+function demoMachine(){
+  const now = Date.now(), m = JSON.parse(JSON.stringify(DEMO_TPL.st)), dh = (now - demoT0) / 3.6e6;
+  const hm = h => Math.floor(h) + "h" + String(Math.floor((h % 1) * 60)).padStart(2, "0");
+  const fmt = t => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+  const t0 = demoT0 - DEMO_TPL.st.h * 3.6e6;
+  m.updated = m.lastSeen = now; m.h = DEMO_TPL.st.h + dh;
+  m.start = fmt(t0); m.elapsed = hm(m.h); m.endAt = t0 + 52 * 3.6e6; m.end = fmt(m.endAt);
+  m.v = Math.round((DEMO_TPL.st.v + Math.sin(now / 9000) * 0.15) * 10) / 10;
+  return m;
+}
+function demoSet(on){
+  demoOn = on && isAdmin(); clearInterval(demoTimer); demoTimer = null;
+  if (demoOn) {
+    demoT0 = Date.now(); hists[DEMO] = { cycle: "demo", pts: DEMO_TPL.pts };
+    demoTimer = setInterval(() => { mergeMachines(); rxAt[DEMO] = Date.now(); scheduleRender(); }, 5000);
+    mergeMachines(); rxAt[DEMO] = Date.now(); selected = DEMO;
+  } else { delete hists[DEMO]; delete pending[DEMO]; mergeMachines(); if (selected === DEMO) selected = null; }
+  render();
+}
 // Flux en direct Firebase (Server-Sent Events) : chaque envoi du PC (toutes les 5 s) arrive aussitôt
 async function openStream(){
   closeStream();
@@ -519,7 +543,7 @@ function idleFlush(){ idleTimer = null; if (fingerBusy()) { idleTimer = setTimeo
 document.addEventListener("touchstart", () => { fingerDown = true; }, { capture: true, passive: true });
 ["touchend", "touchcancel"].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) { fingerDown = false; fingerUp = Date.now(); } }, { capture: true, passive: true }));
 function scheduleRender(){ if (touching) { renderWaiting = true; return; } if (fingerBusy()) { whenIdle("render", scheduleRender); return; } if (renderPending) return; renderPending = true; requestAnimationFrame(() => { renderPending = false; render(); }); }
-async function loadHist(){ try { const [h, sh] = await Promise.all([dbGet("hist"), isAdmin() ? dbGet("simHist") : null]); hists = Object.assign({}, h || {}, sh || {}); scheduleRender(); } catch(e){} }
+async function loadHist(){ try { const [h, sh] = await Promise.all([dbGet("hist"), isAdmin() ? dbGet("simHist") : null]); hists = Object.assign({}, h || {}, sh || {}); if (demoOn) hists[DEMO] = { cycle: "demo", pts: DEMO_TPL.pts }; scheduleRender(); } catch(e){} }
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -550,12 +574,14 @@ $("forgotBtn").addEventListener("click", async () => {
 function moreClose(){ $("moreMenu").classList.add("hidden"); }
 $("moreBtn").addEventListener("click", e => {
   e.stopPropagation(); const m = $("moreMenu");
+  $("mSim").classList.toggle("hidden", !isAdmin()); $("mSimT").textContent = demoOn ? "Arrêter la simulation" : "Simulation";
   if (!m.classList.contains("hidden")) return moreClose();
   m.style.top = ($("moreBtn").getBoundingClientRect().bottom + 6) + "px"; m.classList.remove("hidden");
 });
 document.addEventListener("click", e => { if (!$("moreMenu").contains(e.target)) moreClose(); });
 $("mSet").addEventListener("click", () => { moreClose(); setOpen(); });
 $("mCell").addEventListener("click", () => { moreClose(); cellOpen(); });
+$("mSim").addEventListener("click", () => { moreClose(); demoSet(!demoOn); });
 
 // ---------- Paramètres (29/11/2026) : notifications choisies par téléphone, compte, version ----------
 const NOTIF_KINDS = [
@@ -925,7 +951,7 @@ const live = {};
 let hdHists = {}, hdAt = {};
 const zoomedNow = () => !!(tz[selected] && machines[selected]);
 async function loadHd(k){
-  if (!k || (hdAt[k] && Date.now() - hdAt[k] < 55000)) return;
+  if (!k || k === DEMO || (hdAt[k] && Date.now() - hdAt[k] < 55000)) return;
   hdAt[k] = Date.now();
   try { const d = await dbGet("histhd/" + k); if (d && Array.isArray(d.pts)) { hdHists[k] = d; if (selected === k && machines[k]) drawChart(k, chartPts(machines[k])); } } catch(e){ hdAt[k] = 0; }
 }
@@ -1456,6 +1482,7 @@ $("mGo").addEventListener("click", async () => {
   if (act === "share") { doShare(); return; }
   if (act === "del") { doDelete(modalCtx.id); return; }
   if (act === "user") { userSetRole(modalCtx.uid, modalCtx.role); return; }
+  if (key === DEMO) { pending[key] = "Simulation : rien n'est envoyé. Fin de la simulation."; render(); setTimeout(() => demoSet(false), 2500); return; }
   const at = pcNow(key);
   const mm = machines[key];   // pause du réveil : l'ordre annule l'Auto prévu, rien n'est envoyé à la machine
   chainCancel[key] = !!(mm && mm.chain && mm.chain.phase === "pause" && !(mm.running || mm.paused));
