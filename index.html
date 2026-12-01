@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201191150">
+<meta name="mcs-build" content="20261201200952">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -28,7 +28,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201191150') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201200952') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -344,9 +344,13 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 /* 01/12/2026 : une ligne par étape, barre d'avancement à droite (étapes faites et en cours seulement) */
 .dsr i{height:4px;background:#E3E6EA;border-radius:2px;overflow:hidden}.dsr i u{display:block;height:100%;background:var(--ok)}.dsr.next i{visibility:hidden}
 .dsec{font:600 13px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:26px 0 8px}
-.drap{border-top:1px solid var(--rule)}
-.drr{display:grid;grid-template-columns:170px 1fr 120px 200px;align-items:center;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;font:400 15px var(--sans);color:var(--ink);text-align:left;cursor:pointer}
-.drr:hover{background:#F6F8FB}.drr .d,.drr .o{color:#666;font-size:14px}.drr .p{text-align:right;font-weight:600}.drr .p em{font-style:normal;font-weight:400;color:var(--muted);font-size:14px}
+.drap{}
+.drh,.drr{display:grid;grid-template-columns:150px minmax(180px,2fr) 120px 110px 110px 120px;align-items:center;column-gap:12px;padding:9px 6px}
+.drh{font:500 12px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule);padding-top:0}
+.drh .n,.drr .n{text-align:right}
+.drr{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:400 15px var(--sans);color:var(--ink);text-align:left;cursor:pointer}
+.drr:hover{background:#F6F8FB}.drr .d,.drr .o{color:#666;font-size:14px}.drr .b{display:flex;flex-direction:column;min-width:0}.drr .b i{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drr .au{color:var(--amp);font-weight:600}.drr .p{font-weight:600}
 .drr .p.ok{color:var(--ok)}.drr .p.wn{color:var(--warn)}.drr .p.bd{color:var(--danger)}.drr .p.mu{color:var(--muted)}
 #list .dash+.dsec{margin-top:26px}
 .dlink{display:flex;align-items:center;gap:8px;font:500 14px var(--sans);color:var(--ok);padding-top:14px}
@@ -1121,7 +1125,12 @@ function dashReports(){
   const rows = rapVis().slice(0, 8);
   if (!rows.length) return '';
   const day = t => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
-  return '<h3 class="dsec">Derniers rapports</h3><div class="drap">' + rows.map(r => '<button class="drr" data-dr="'+esc(r.id)+'"><span class="d">'+esc(day(rapEnd(r)))+'</span><b>'+esc(rapLabel(r))+(r.sim ? ' <span class="rsim">SIM</span>' : '')+'</b><span class="o">'+(r.ot ? 'OT '+esc(r.ot) : '')+'</span><span class="p '+pcClass(r)+'"><em>État de santé :</em> '+(r.pc != null ? r.pc+' %' : '–')+'</span></button>').join("") + '</div>';
+  // 01/12/2026 : tableau complet (le blanc au milieu remplacé par l'utile : OT, autonomie, capacité)
+  const cell = (v, c) => '<span class="'+c+'">'+(v != null && v !== "" ? esc(v) : '–')+'</span>';
+  return '<h3 class="dsec">Derniers rapports</h3><div class="drap"><div class="drh"><span>Fin</span><span>Batterie</span><span>OT</span><span class="n">Autonomie</span><span class="n">Capacité</span><span class="n">État de santé</span></div>'
+    + rows.map(r => '<button class="drr" data-dr="'+esc(r.id)+'">'+cell(day(rapEnd(r)), "d")+'<span class="b"><b>'+esc(rapLabel(r))+(r.sim ? ' <span class="rsim">SIM</span>' : '')+'</b>'+(r.bt ? '<i>'+esc(r.bt)+'</i>' : '')+'</span>'
+      + cell(r.ot, "o")+cell(r.it ? "non mesurée" : r.au, "n au")+cell(r.ah != null ? r.ah+" Ah" : null, "n")
+      + '<span class="n p '+pcClass(r)+'">'+(r.pc != null ? r.pc+' %' : '–')+'</span></button>').join("") + '</div>';
 }
 // Une ligne trop longue pour sa case (petit écran) est réduite jusqu'à tenir, au lieu d'être coupée par « … »
 function fitText(){
