@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261201122643">
+<meta name="mcs-build" content="20261201122702">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -26,7 +26,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261201122643') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261201122702') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -1060,6 +1060,12 @@ function dashHtml(keys){
     return h + '</div>';
   }).join("") + '</div>' + dashReports() + '</div>';
 }
+// Molette n'importe où dans la fenêtre (marges comprises, grand écran) : fait défiler le tableau de bord (01/12/2026)
+addEventListener("wheel", e => {
+  const w = document.querySelector("#list .dwrap"); if (!w || e.ctrlKey || w.contains(e.target)) return;
+  if (!$("rapView").classList.contains("hidden") || !$("setView").classList.contains("hidden") || !$("moreMenu").classList.contains("hidden")) return;
+  w.scrollTop += e.deltaY;
+}, { passive: true });
 // Liaison avec MCS Studio (01/12/2026) : sur ordinateur, le tableau de bord dit si le PC de l'atelier répond
 function dashLink(keys){
   const real = keys.filter(k => !machines[k].sim), ks = real.length ? real : keys;
