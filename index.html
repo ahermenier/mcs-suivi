@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">   <!-- icône de l'onglet (navigateur d'ordinateur, 01/12/2026) -->
 <title>MCS Suivi</title>
-<meta name="mcs-build" content="20261202072613">
+<meta name="mcs-build" content="20261204083424">
 <script>
 // Seuils du PC (Paramètres › Seuils) : valeurs par défaut tant qu'ils ne sont pas lus
 let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de température (01/12/2026, 55 °C inclus)
@@ -28,7 +28,7 @@ let TH = { hg: 80, hr: 60, ht: 45, hn: 55 };   // hn : notification de températ
     var mine = document.querySelector('meta[name="mcs-build"]').content;
     fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
       var m = t.match(/name="mcs-build" content="([^"]+)"/);
-      if (m && m[1] !== mine && m[1] !== '20261202072613') location.replace(location.pathname + '?b=' + m[1]);
+      if (m && m[1] !== mine && m[1] !== '20261204083424') location.replace(location.pathname + '?b=' + m[1]);
     }).catch(function(){});
   } catch(e) {}
 })();
@@ -375,7 +375,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 @container (max-width:640px){
   .dsr{grid-template-columns:22px 96px 1fr 64px}   /* barre plus courte : le texte de l'étape reste lisible */
 }
-.dp{height:5px;background:#E3E6EA;border-radius:3px;margin-top:24px;overflow:hidden}.dp i{display:block;height:100%;background:var(--ok)}
+.dp{height:5px;background:#E3E6EA;border-radius:3px;margin-top:30px;overflow:hidden}.dp i{display:block;height:100%;background:var(--ok)}
 .df{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#666;margin-top:8px}.df b{color:var(--ink);font-weight:600}
 /* Souris (ordinateur) : chaque bouton réagit au survol (01/12/2026) */
 @media (hover:hover){
@@ -1884,7 +1884,8 @@ function endInfo(m){
   const dd = Math.round((day(e) - day(n)) / 864e5);
   const v = dd === 0 ? hm : dd === 1 ? "demain " + hm : e.toLocaleDateString("fr-FR", { weekday: "short" }) + " " + hm;
   const min = Math.round((t - Date.now()) / 60000);
-  return { v, c: min >= 1 ? "dans " + Math.floor(min / 60) + "h" + String(min % 60).padStart(2, "0") : "imminente" };
+  // 04/12/2026 : sous 1 h, en minutes (« dans 55 min » au lieu de « dans 0h55 »)
+  return { v, c: min < 1 ? "imminente" : min < 60 ? "dans " + min + " min" : "dans " + Math.floor(min / 60) + "h" + String(min % 60).padStart(2, "0") };
 }
 // Repère d'un rapport (30/11/2026) : calculé par MCS Studio (« lb » : « Crown 20298 », « Batterie Crown », « Batterie inconnue »…) ;
 // rapports mis en ligne avant : marque et parc, sinon le nom du journal (n° de série d'une machine → « Batterie inconnue »)
